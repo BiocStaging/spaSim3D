@@ -1,12 +1,14 @@
 Package: spaSim3D
 Title: spatial Simulator of 3D tissues
 Version: 0.1.0
-Authors@R: 
-    person("David", "Le", , "david.le@petermac.org", role = c("aut", "cre"),
-           comment = c(ORCID = "0009-0008-1215-4230"))
+Authors@R: person(
+  "David", "Le", 
+  email = "david.le@petermac.org", 
+  role = c("aut", "cre"))
 Description: spaSim3D is a 3D simulator toolbox, allowing users to generate 
                  fully customisable and realistic 3D spatial tissue data.
 License: MIT + file LICENSE
+biocViews: Software
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports:
