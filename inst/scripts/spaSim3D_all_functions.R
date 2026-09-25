@@ -99,1548 +99,10 @@ plot_cells3D <- function(spe,
   return(fig)
 }
 
-simulate_clusters3D <- function(spe,
-                                cluster_properties_list,
-                                plot_image = TRUE,
-                                plot_cell_types = NULL,
-                                plot_colours = NULL) {
-
-  # Check shape variable of cluster_properties
-  shapes <- sapply(cluster_properties_list, function(x) {return(x[["shape"]])})
-  n_invalid_shapes <- sum(!(shapes %in% c("sphere", "ellipsoid", "cylinder", "network")))
-  if (n_invalid_shapes > 0) {
-    stop("`cluster_properties_list` contains invalid shape parameters or no shape parameters.")
-  }
-
-  for (i in seq(length(cluster_properties_list))) {
-
-    shape <- shapes[[i]]
-
-    ### Sphere shape
-    if (shape == "sphere") {
-      spe <- simulate_sphere_cluster(spe, cluster_properties_list[[i]])
-    }
-
-    ### Ellipsoid shape
-    if (shape == "ellipsoid") {
-      spe <- simulate_ellipsoid_cluster(spe, cluster_properties_list[[i]])
-    }
-
-    ### Cylinder shape
-    if (shape == "cylinder") {
-      spe <- simulate_cylinder_cluster(spe, cluster_properties_list[[i]])
-    }
-
-    ### Network shape
-    if (shape == "network") {
-      spe <- simulate_network_cluster(spe, cluster_properties_list[[i]])
-    }
-  }
-
-  # Plot
-  if (plot_image) {
-    fig <- plot_cells3D(spe,
-                        plot_cell_types,
-                        plot_colours)
-    methods::show(fig)
-  }
-
-  return(spe)
-}
-simulate_cylinder_cluster <- function(spe,
-                                      cluster_properties) {
-
-  # Check input parameters
-  input_parameters <- cluster_properties
-  input_parameters[["spe"]] <- spe
-  input_parameter_check_value <- check_input_parameters(input_parameters)
-  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
-
-  # Get cylinder properties
-  cluster_cell_types <- cluster_properties$cluster_cell_types
-  cluster_cell_proportions <- cluster_properties$cluster_cell_proportions
-  radius <- cluster_properties$radius
-  start_loc <- cluster_properties$start_loc
-  end_loc <- cluster_properties$end_loc
-
-  ## Check if start and end coordinates of the cylinder are the same
-  if (identical(start_loc, end_loc)) warning("Start and end coordinates of the cylinder are the same.")
-
-  ## Change cell types in the cylinder cluster
-  spe_coords <- SpatialExperiment::spatialCoords(spe)
-
-  # Get directional vector
-  v1 <- end_loc - start_loc
-
-  # Get 'd values of planes' at start_loc and end_loc
-  d1 <- sum(v1 * start_loc)
-  d2 <- sum(v1 * end_loc)
-
-  # Get vector between from each cell to start_loc
-  v2 <- sweep(spe_coords, 2, end_loc, "-")
-
-  spe[["Cell.Type"]] <- ifelse((!(identical(start_loc, end_loc)) & # Start and end coordinates of the cylinder are the same
-                                  rowSums(sweep(spe_coords, 2, v1, "*")) >= d1 & rowSums(sweep(spe_coords, 2, v1, "*")) <= d2) & # Cell must be between the planes
-                                 (((v1[2]*v2[ , 3] - v1[3]*v2[ , 2])^2 + (v1[1]*v2[ , 3] - v1[3]*v2[ , 1])^2 + (v1[1]*v2[ , 2] - v1[2]*v2[ , 1])^2) / (v1[1]^2 + v1[2]^2 + v1[3]^2) <= radius^2), # Cell must be close enough to the cylinder line
-                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
-                               spe[["Cell.Type"]])
-
-  # Update current meta data
-  if (is.null(cluster_properties$cluster_type)) cluster_properties <- append(list(cluster_type = "regular"), cluster_properties)
-  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- cluster_properties
-
-  return(spe)
-}
-simulate_cylinder_dr <- function(spe,
-                                 dr_properties) {
-
-  # Check input parameters
-  input_parameters <- dr_properties
-  input_parameters[["spe"]] <- spe
-  input_parameter_check_value <- check_input_parameters(input_parameters)
-  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
-
-  # Get cylinder double ring properties
-  cluster_cell_types <- dr_properties$cluster_cell_types
-  cluster_cell_proportions <- dr_properties$cluster_cell_proportions
-  radius <- dr_properties$radius
-  start_loc <- dr_properties$start_loc
-  end_loc <- dr_properties$end_loc
-  inner_ring_cell_types <- dr_properties$inner_ring_cell_types
-  inner_ring_cell_proportions <- dr_properties$inner_ring_cell_proportions
-  inner_ring_width <- dr_properties$inner_ring_width
-  outer_ring_cell_types <- dr_properties$outer_ring_cell_types
-  outer_ring_cell_proportions <- dr_properties$outer_ring_cell_proportions
-  outer_ring_width <- dr_properties$outer_ring_width
-
-  ## Check if start and end coordinates of the cylinder are the same
-  if (identical(start_loc, end_loc)) warning("Start and end coordinates of the cylinder are the same.")
-
-  ## Change cell types in the cylinder cluster
-  spe_coords <- SpatialExperiment::spatialCoords(spe)
-
-  # Get directional vector
-  v1 <- end_loc - start_loc
-
-  # Get 'd values of planes' at start_loc and end_loc
-  d1 <- sum(v1 * start_loc)
-  d2 <- sum(v1 * end_loc)
-
-  # Get vector between from each cell to start_loc
-  v2 <- sweep(spe_coords, 2, end_loc, "-")
-
-  # Start with cells in outer ring
-  spe[["Cell.Type"]] <- ifelse((!(identical(start_loc, end_loc)) & # Start and end coordinates of the cylinder are the same
-                                  rowSums(sweep(spe_coords, 2, v1, "*")) >= d1 & rowSums(sweep(spe_coords, 2, v1, "*")) <= d2) & # Cell must be between the planes
-                                 (((v1[2]*v2[ , 3] - v1[3]*v2[ , 2])^2 + (v1[1]*v2[ , 3] - v1[3]*v2[ , 1])^2 + (v1[1]*v2[ , 2] - v1[2]*v2[ , 1])^2) / (v1[1]^2 + v1[2]^2 + v1[3]^2) <= (radius + inner_ring_width + outer_ring_width)^2), # Cell must be close enough to the cylinder line
-                               sample(outer_ring_cell_types, size = ncol(spe), replace = TRUE, prob = outer_ring_cell_proportions),
-                               spe[["Cell.Type"]])
-
-  # Start with cells in inner ring
-  spe[["Cell.Type"]] <- ifelse((!(identical(start_loc, end_loc)) & # Start and end coordinates of the cylinder are the same
-                                  rowSums(sweep(spe_coords, 2, v1, "*")) >= d1 & rowSums(sweep(spe_coords, 2, v1, "*")) <= d2) & # Cell must be between the planes
-                                 (((v1[2]*v2[ , 3] - v1[3]*v2[ , 2])^2 + (v1[1]*v2[ , 3] - v1[3]*v2[ , 1])^2 + (v1[1]*v2[ , 2] - v1[2]*v2[ , 1])^2) / (v1[1]^2 + v1[2]^2 + v1[3]^2) <= (radius + inner_ring_width)^2), # Cell must be close enough to the cylinder line
-                               sample(inner_ring_cell_types, size = ncol(spe), replace = TRUE, prob = inner_ring_cell_proportions),
-                               spe[["Cell.Type"]])
-
-  # Then do cells in the cluster
-  spe[["Cell.Type"]] <- ifelse((!(identical(start_loc, end_loc)) & # Start and end coordinates of the cylinder are the same
-                                  rowSums(sweep(spe_coords, 2, v1, "*")) >= d1 & rowSums(sweep(spe_coords, 2, v1, "*")) <= d2) & # Cell must be between the planes
-                                 (((v1[2]*v2[ , 3] - v1[3]*v2[ , 2])^2 + (v1[1]*v2[ , 3] - v1[3]*v2[ , 1])^2 + (v1[1]*v2[ , 2] - v1[2]*v2[ , 1])^2) / (v1[1]^2 + v1[2]^2 + v1[3]^2) <= radius^2), # Cell must be close enough to the cylinder line
-                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
-                               spe[["Cell.Type"]])
-
-  # Update current meta data
-  if (is.null(dr_properties$cluster_type)) dr_properties <- append(list(cluster_type = "double ring"), dr_properties)
-  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- dr_properties
-
-  return(spe)
-}
-simulate_cylinder_ring <- function(spe,
-                                   ring_properties) {
-
-  # Check input parameters
-  input_parameters <- ring_properties
-  input_parameters[["spe"]] <- spe
-  input_parameter_check_value <- check_input_parameters(input_parameters)
-  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
-
-  # Get cylinder ring properties
-  cluster_cell_types <- ring_properties$cluster_cell_types
-  cluster_cell_proportions <- ring_properties$cluster_cell_proportions
-  radius <- ring_properties$radius
-  start_loc <- ring_properties$start_loc
-  end_loc <- ring_properties$end_loc
-  ring_cell_types <- ring_properties$ring_cell_types
-  ring_cell_proportions <- ring_properties$ring_cell_proportions
-  ring_width <- ring_properties$ring_width
-
-  ## Check if start and end coordinates of the cylinder are the same
-  if (identical(start_loc, end_loc)) warning("Start and end coordinates of the cylinder are the same.")
-
-  ## Change cell types in the cylinder cluster
-  spe_coords <- SpatialExperiment::spatialCoords(spe)
-
-  # Get directional vector
-  v1 <- end_loc - start_loc
-
-  # Get 'd values of planes' at start_loc and end_loc
-  d1 <- sum(v1 * start_loc)
-  d2 <- sum(v1 * end_loc)
-
-  # Get vector between from each cell to start_loc
-  v2 <- sweep(spe_coords, 2, end_loc, "-")
-
-  # Start with cells in ring
-  spe[["Cell.Type"]] <- ifelse((!(identical(start_loc, end_loc)) & # Start and end coordinates of the cylinder are the same
-                                  rowSums(sweep(spe_coords, 2, v1, "*")) >= d1 & rowSums(sweep(spe_coords, 2, v1, "*")) <= d2) & # Cell must be between the planes
-                                 (((v1[2]*v2[ , 3] - v1[3]*v2[ , 2])^2 + (v1[1]*v2[ , 3] - v1[3]*v2[ , 1])^2 + (v1[1]*v2[ , 2] - v1[2]*v2[ , 1])^2) / (v1[1]^2 + v1[2]^2 + v1[3]^2) <= (radius + ring_width)^2), # Cell must be close enough to the cylinder line
-                               sample(ring_cell_types, size = ncol(spe), replace = TRUE, prob = ring_cell_proportions),
-                               spe[["Cell.Type"]])
-
-  # Then do cells in the cluster
-  spe[["Cell.Type"]] <- ifelse((!(identical(start_loc, end_loc)) & # Start and end coordinates of the cylinder are the same
-                                  rowSums(sweep(spe_coords, 2, v1, "*")) >= d1 & rowSums(sweep(spe_coords, 2, v1, "*")) <= d2) & # Cell must be between the planes
-                                 (((v1[2]*v2[ , 3] - v1[3]*v2[ , 2])^2 + (v1[1]*v2[ , 3] - v1[3]*v2[ , 1])^2 + (v1[1]*v2[ , 2] - v1[2]*v2[ , 1])^2) / (v1[1]^2 + v1[2]^2 + v1[3]^2) <= radius^2), # Cell must be close enough to the cylinder line
-                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
-                               spe[["Cell.Type"]])
-
-
-  # Update current meta data
-  if (is.null(ring_properties$cluster_type)) ring_properties <- append(list(cluster_type = "ring"), ring_properties)
-  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- ring_properties
-
-  return(spe)
-}
-simulate_double_rings3D <- function(spe,
-                                    dr_properties_list,
-                                    plot_image = TRUE,
-                                    plot_cell_types = NULL,
-                                    plot_colours = NULL) {
-
-  # Check shape variable of dr_properties_list
-  shapes <- sapply(dr_properties_list, function(x) {return(x[["shape"]])})
-  n_invalid_shapes <- sum(!(shapes %in% c("sphere", "ellipsoid", "cylinder", "network")))
-  if (n_invalid_shapes > 0) {
-    stop("`dr_properties_list` contains invalid shape parameters or no shape parameters.")
-  }
-
-  for (i in seq(length(dr_properties_list))) {
-
-    shape <- shapes[[i]]
-
-    ### Sphere shape with double ring
-    if (shape == "sphere") {
-      spe <- simulate_sphere_dr(spe, dr_properties_list[[i]])
-    }
-
-    ### Ellipsoid shape with double ring
-    if (shape == "ellipsoid") {
-      spe <- simulate_ellipsoid_dr(spe, dr_properties_list[[i]])
-    }
-
-    ### Cylinder shape with double ring
-    if (shape == "cylinder") {
-      spe <- simulate_cylinder_dr(spe, dr_properties_list[[i]])
-    }
-
-    ### Network shape with double ring
-    if (shape == "network") {
-      spe <- simulate_network_dr(spe, dr_properties_list[[i]])
-    }
-  }
-
-  # Plot
-  if (plot_image) {
-    fig <- plot_cells3D(spe,
-                        plot_cell_types,
-                        plot_colours)
-    methods::show(fig)
-  }
-
-  return(spe)
-}
-simulate_ellipsoid_cluster <- function(spe,
-                                       cluster_properties) {
-
-  # Check input parameters
-  input_parameters <- cluster_properties
-  input_parameters[["spe"]] <- spe
-  input_parameter_check_value <- check_input_parameters(input_parameters)
-  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
-
-  # Get ellipsoid properties
-  cluster_cell_types <- cluster_properties$cluster_cell_types
-  cluster_cell_proportions <- cluster_properties$cluster_cell_proportions
-  x_radius <- cluster_properties$radii[1]
-  y_radius <- cluster_properties$radii[2]
-  z_radius <- cluster_properties$radii[3]
-  centre_loc <- cluster_properties$centre_loc
-  theta <- cluster_properties$axes_rotation[1] * (pi/180) # rotation in x-axis
-  alpha <- cluster_properties$axes_rotation[2] * (pi/180) # rotation in y-axis
-  beta  <- cluster_properties$axes_rotation[3] * (pi/180) # rotation in z-axis
-
-  # Get rotation matrices for rotation in the y-z plane (T2), x-z plane (T3) and x-y plane (T4)
-  T1 <- matrix(data = c(1, 0, 0,
-                        0, cos(theta), -sin(theta),
-                        0, sin(theta), cos(theta)), nrow = 3, ncol = 3, byrow = TRUE)
-  T2 <- matrix(data = c(cos(alpha), 0, -sin(alpha),
-                        0, 1, 0,
-                        sin(alpha), 0, cos(alpha)), nrow = 3, ncol = 3, byrow = TRUE)
-  T3 <- matrix(data = c(cos(beta), -sin(beta), 0,
-                        sin(beta), cos(beta), 0,
-                        0, 0, 1), nrow = 3, ncol = 3, byrow = TRUE)
-
-  # Get translation matrix from ellipsoid centre (same as centre...)
-  T4 <- centre_loc
-
-  ## Change cell types in the ellipsoid cluster
-  # Get spatial coords from spe (rows are x, y, z, columns are each cell)
-  spe_coords <- t(SpatialExperiment::spatialCoords(spe))
-
-  # Apply transformations to spe_coords'
-  spe_coords <- solve(T1) %*% solve(T2) %*% solve(T3) %*% (spe_coords - T4)
-  x <- spe_coords[1, ]
-  y <- spe_coords[2, ]
-  z <- spe_coords[3, ]
-
-  spe[["Cell.Type"]] <- ifelse((x / x_radius)^2 +
-                                 (y / y_radius)^2 +
-                                 (z / z_radius)^2 <= 1,
-                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
-                               spe[["Cell.Type"]])
-
-  # Update current meta data
-  if (is.null(cluster_properties$cluster_type)) cluster_properties <- append(list(cluster_type = "regular"), cluster_properties)
-  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- cluster_properties
-
-  return(spe)
-}
-
-simulate_ellipsoid_dr <- function(spe,
-                                  dr_properties) {
-
-  # Check input parameters
-  input_parameters <- dr_properties
-  input_parameters[["spe"]] <- spe
-  input_parameter_check_value <- check_input_parameters(input_parameters)
-  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
-
-  # Get ellipsoid double ring properties
-  cluster_cell_types <- dr_properties$cluster_cell_types
-  cluster_cell_proportions <- dr_properties$cluster_cell_proportions
-  x_radius <- dr_properties$radii[1]
-  y_radius <- dr_properties$radii[2]
-  z_radius <- dr_properties$radii[3]
-  centre_loc <- dr_properties$centre_loc
-  inner_ring_cell_types <- dr_properties$inner_ring_cell_types
-  inner_ring_cell_proportions <- dr_properties$inner_ring_cell_proportions
-  inner_ring_width <- dr_properties$inner_ring_width
-  outer_ring_cell_types <- dr_properties$outer_ring_cell_types
-  outer_ring_cell_proportions <- dr_properties$outer_ring_cell_proportions
-  outer_ring_width <- dr_properties$outer_ring_width
-  theta <- dr_properties$axes_rotation[1] * (pi/180) # rotation in x-axis
-  alpha <- dr_properties$axes_rotation[2] * (pi/180) # rotation in y-axis
-  beta  <- dr_properties$axes_rotation[3] * (pi/180) # rotation in z-axis
-
-  # Get rotation matrices for rotation in the y-z plane (T2), x-z plane (T3) and x-y plane (T4)
-  T1 <- matrix(data = c(1, 0, 0,
-                        0, cos(theta), -sin(theta),
-                        0, sin(theta), cos(theta)), nrow = 3, ncol = 3, byrow = TRUE)
-  T2 <- matrix(data = c(cos(alpha), 0, -sin(alpha),
-                        0, 1, 0,
-                        sin(alpha), 0, cos(alpha)), nrow = 3, ncol = 3, byrow = TRUE)
-  T3 <- matrix(data = c(cos(beta), -sin(beta), 0,
-                        sin(beta), cos(beta), 0,
-                        0, 0, 1), nrow = 3, ncol = 3, byrow = TRUE)
-
-  # Get translation matrix from ellipsoid centre (same as centre...)
-  T4 <- centre_loc
-
-  ## Change cell types in the ellipsoid cluster
-  # Get spatial coords from spe (rows are x, y, z, columns are each cell)
-  spe_coords <- t(SpatialExperiment::spatialCoords(spe))
-
-  # Apply transformations to spe_coords'
-  spe_coords <- solve(T1) %*% solve(T2) %*% solve(T3) %*% (spe_coords - T4)
-  x <- spe_coords[1, ]
-  y <- spe_coords[2, ]
-  z <- spe_coords[3, ]
-
-
-  # Start with cells in outer ring
-  spe[["Cell.Type"]] <- ifelse((x / (x_radius + inner_ring_width + outer_ring_width))^2 +
-                                 (y / (y_radius + inner_ring_width + outer_ring_width))^2 +
-                                 (z / (z_radius + inner_ring_width + outer_ring_width))^2 <= 1,
-                               sample(outer_ring_cell_types, size = ncol(spe), replace = TRUE, prob = outer_ring_cell_proportions),
-                               spe[["Cell.Type"]])
-
-  # Then do cells in inner ring
-  spe[["Cell.Type"]] <- ifelse((x / (x_radius + inner_ring_width))^2 +
-                                 (y / (y_radius + inner_ring_width))^2 +
-                                 (z / (z_radius + inner_ring_width))^2 <= 1,
-                               sample(inner_ring_cell_types, size = ncol(spe), replace = TRUE, prob = inner_ring_cell_proportions),
-                               spe[["Cell.Type"]])
-
-
-  # Then do cells in the cluster
-  spe[["Cell.Type"]] <- ifelse((x / x_radius)^2 +
-                                 (y / y_radius)^2 +
-                                 (z / z_radius)^2 <= 1,
-                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
-                               spe[["Cell.Type"]])
-
-  # Update current meta data
-  if (is.null(dr_properties$cluster_type)) dr_properties <- append(list(cluster_type = "double ring"), dr_properties)
-  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- dr_properties
-
-  return(spe)
-}
-
-simulate_ellipsoid_ring <- function(spe,
-                                    ring_properties) {
-
-  # Check input parameters
-  input_parameters <- ring_properties
-  input_parameters[["spe"]] <- spe
-  input_parameter_check_value <- check_input_parameters(input_parameters)
-  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
-
-  # Get ellipsoid ring properties
-  cluster_cell_types <- ring_properties$cluster_cell_types
-  cluster_cell_proportions <- ring_properties$cluster_cell_proportions
-  x_radius <- ring_properties$radii[1]
-  y_radius <- ring_properties$radii[2]
-  z_radius <- ring_properties$radii[3]
-  centre_loc <- ring_properties$centre_loc
-  ring_cell_types <- ring_properties$ring_cell_types
-  ring_cell_proportions <- ring_properties$ring_cell_proportions
-  ring_width <- ring_properties$ring_width
-  theta <- ring_properties$axes_rotation[1] * (pi/180) # rotation in x-axis
-  alpha <- ring_properties$axes_rotation[2] * (pi/180) # rotation in y-axis
-  beta  <- ring_properties$axes_rotation[3] * (pi/180) # rotation in z-axis
-
-  # Get rotation matrices for rotation in the y-z plane (T2), x-z plane (T3) and x-y plane (T4)
-  T1 <- matrix(data = c(1, 0, 0,
-                        0, cos(theta), -sin(theta),
-                        0, sin(theta), cos(theta)), nrow = 3, ncol = 3, byrow = TRUE)
-  T2 <- matrix(data = c(cos(alpha), 0, -sin(alpha),
-                        0, 1, 0,
-                        sin(alpha), 0, cos(alpha)), nrow = 3, ncol = 3, byrow = TRUE)
-  T3 <- matrix(data = c(cos(beta), -sin(beta), 0,
-                        sin(beta), cos(beta), 0,
-                        0, 0, 1), nrow = 3, ncol = 3, byrow = TRUE)
-
-  # Get translation matrix from ellipsoid centre (same as centre...)
-  T4 <- centre_loc
-
-  ## Change cell types in the ellipsoid cluster
-  # Get spatial coords from spe (rows are x, y, z, columns are each cell)
-  spe_coords <- t(SpatialExperiment::spatialCoords(spe))
-
-  # Apply transformations to spe_coords'
-  spe_coords <- solve(T1) %*% solve(T2) %*% solve(T3) %*% (spe_coords - T4)
-  x <- spe_coords[1, ]
-  y <- spe_coords[2, ]
-  z <- spe_coords[3, ]
-
-  # Start with cells in ring
-  spe[["Cell.Type"]] <- ifelse((x / (x_radius + ring_width))^2 +
-                                 (y / (y_radius + ring_width))^2 +
-                                 (z / (z_radius + ring_width))^2 <= 1,
-                               sample(ring_cell_types, size = ncol(spe), replace = TRUE, prob = ring_cell_proportions),
-                               spe[["Cell.Type"]])
-
-
-  # Then do cells in the cluster
-  spe[["Cell.Type"]] <- ifelse((x / x_radius)^2 +
-                                 (y / y_radius)^2 +
-                                 (z / z_radius)^2 <= 1,
-                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
-                               spe[["Cell.Type"]])
-
-
-  # Update current meta data
-  if (is.null(ring_properties$cluster_type)) ring_properties <- append(list(cluster_type = "ring"), ring_properties)
-  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- ring_properties
-
-  return(spe)
-}
-
-simulate_mixing3D <- function(spe,
-                              cell_types,
-                              cell_proportions,
-                              plot_image = TRUE,
-                              plot_cell_types = NULL,
-                              plot_colours = NULL) {
-
-  # Check input parameters
-  input_parameters <- list("spe" = spe,
-                           "cell_types" = cell_types,
-                           "cell_proportions" = cell_proportions,
-                           "plot_image" = plot_image)
-  input_parameter_check_value <- check_input_parameters(input_parameters)
-  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
-
-  # Apply mixing
-  spe[["Cell.Type"]] <- sample(cell_types, size = ncol(spe), replace = TRUE, prob = cell_proportions)
-
-  spe@metadata[["simulation"]][["background"]][["cell_types"]] <- cell_types
-  spe@metadata[["simulation"]][["background"]][["cell_proportions"]] <- cell_proportions
-
-  # Plot
-  if (plot_image) {
-    fig <- plot_cells3D(spe,
-                        plot_cell_types,
-                        plot_colours)
-    methods::show(fig)
-  }
-
-  return(spe)
-}
-simulate_network_cluster <- function(spe,
-                                     cluster_properties) {
-
-  # Check input parameters
-  input_parameters <- cluster_properties
-  input_parameters[["spe"]] <- spe
-  input_parameter_check_value <- check_input_parameters(input_parameters)
-  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
-
-  # Get network properties
-  cluster_cell_types <- cluster_properties$cluster_cell_types
-  cluster_cell_proportions <- cluster_properties$cluster_cell_proportions
-  n_edges <- cluster_properties$n_edges
-  width <- cluster_properties$width
-  centre_loc <- cluster_properties$centre_loc
-  radius <- cluster_properties$radius
-
-  # Number of vertices is always one more than the number of edges for the MST will we make
-  n_vertices <- n_edges + 1
-
-  ## Generate n_vertices random points with coords inside a sphere with given radius and centre loc.
-  # Starting with 1000 points inside a cube should be a good enough buffer, unless the user wants more than 1000 edges...
-  # Lets stop them from inputting more than 99
-  max_edges <- 99
-  if (n_edges > max_edges) stop("Only networks with less than 100 edges can be simulated")
-  random_coords <- data.frame(x = runif(1000, centre_loc[1] - radius, centre_loc[1] + radius),
-                              y = runif(1000, centre_loc[2] - radius, centre_loc[2] + radius),
-                              z = runif(1000, centre_loc[3] - radius, centre_loc[3] + radius))
-
-  # Then subset points which are inside the sphere
-  random_coords <- random_coords[(random_coords$x - centre_loc[1])^2 +
-                                   (random_coords$y - centre_loc[2])^2 +
-                                   (random_coords$z- centre_loc[3])^2 <= radius^2, ]
-
-  ## Subset further and pick 'n_vertices' coords to represent the vertices
-  random_coords <- dplyr:sample_n(random_coords, n_vertices)
-
-  ## Get adjacency matrix from points (pairwise distance between points)
-  # Assume all points have an edge between each other
-  # Assume weight of each edge is equal to the distance between points
-  adj_mat <- -1 * apcluster::negDistMat(random_coords)
-
-  ## Use prim's algorithm to get edges (i.e. the cells connected by each edge)
-  # Input is the adjacency matrix of the graph (i.e. output from -1 * apcluster::negDistMat(df of coords))
-  prims_algorithm <- function(graph) {
-
-    # Number of vertices is number of points
-    num_vertices <- nrow(graph)
-
-    # Start with no vertices selected except first
-    selected <- rep(FALSE, num_vertices)
-    selected[1] <- TRUE
-
-    # Create tree_edge matrix. Currently zero, each row represents the two vertices the edge joins
-    tree_edges <- matrix(0,
-                         nrow = num_vertices - 1,
-                         ncol = 2)
-
-    # Iterate until we select enough edges (one less than the number of vertices for a MST)
-    num_edges <- 0
-    while (num_edges < num_vertices - 1) {
-      # Set initial temp values for weight and vertex
-      min_weight <- Inf
-      min_vertex <- -1
-
-      # Iterate through each currently selected vertex
-      for (i in seq(num_vertices)) {
-
-        # Found a currently selected vertex
-        if (selected[i] == TRUE) {
-
-          # Iterate through each unselected vertex and find the nearest one
-          for (j in seq(num_vertices)) {
-            if (!selected[j] && graph[i, j] < min_weight) {
-              min_weight <- graph[i, j]
-              min_vertex <- j
-              curr_vertex <- i
-            }
-          }
-        }
-      }
-
-      # Current edge connects the min_vertex and curr_vertex
-      tree_edges[num_edges + 1, ] <- c(min_vertex, curr_vertex)
-      selected[min_vertex] <- TRUE
-      num_edges <- num_edges + 1
-    }
-    return(tree_edges)
-  }
-
-  tree_edges <- prims_algorithm(adj_mat)
-
-  ### Determine width of cylinders so that cylinders further away are thinner
-  get_tree_depth <- function(tree_edges) {
-
-    tree_edges <- data.frame(tree_edges)
-    colnames(tree_edges) <- c("vertex1", "vertex2")
-
-    # Set the initial depth of each tree_edge to be NA.
-    tree_edges$depth <- NA
-
-    # Get vertices on the 'outskirts' of MST (leaf_vertices which have a depth of 1)
-    tree_vertices <- c(tree_edges[ , 1], tree_edges[ , 2])
-    leaf_vertices <- as.numeric(names(table(tree_vertices))[table(tree_vertices) == 1])
-
-    # Start with leaf_vertices
-    curr_vertices <- leaf_vertices
-    curr_depth <- 1
-
-    while (NA %in% tree_edges$depth) {
-
-      # New vertices will be those adjacent to the current vertices
-      new_vertices <- c()
-
-      # Check each current vertex
-      for (vertex in curr_vertices) {
-        # Start with vertex1
-        curr_edges <- which(tree_edges$vertex1 == vertex)
-        tree_edges[curr_edges, "depth"][is.na(tree_edges[curr_edges, "depth"])] <- curr_depth
-        new_vertices <- c(new_vertices, tree_edges[curr_edges, "vertex2"])
-
-        # Then vertex2
-        curr_edges <- which(tree_edges$vertex2 == vertex)
-        tree_edges[curr_edges, "depth"][is.na(tree_edges[curr_edges, "depth"])] <- curr_depth
-        new_vertices <- c(new_vertices, tree_edges[curr_edges, "vertex1"])
-
-        # Only keep unique vertices
-        new_vertices <- unique(new_vertices)
-      }
-
-      curr_depth <- curr_depth + 1
-      curr_vertices <- new_vertices
-    }
-
-    return(tree_edges)
-  }
-
-  tree_edges <- get_tree_depth(tree_edges)
-
-  ## Get cluster properties using edge data
-  network_cluster_properties <- list()
-  max_depth <- max(tree_edges[["depth"]])
-
-  for (i in seq(n_edges)) {
-    start_loc <- as.numeric(random_coords[tree_edges[i, "vertex1"], ])
-    end_loc <- as.numeric(random_coords[tree_edges[i, "vertex2"], ])
-    curr_width <- (1 - 0.10 * (max_depth - tree_edges[i, "depth"])) * width # 10% decrease with each depth
-
-    # Very unlikely case when width is negative, just ignore these cylinders
-    if (curr_width < 0) curr_width <- 0
-
-    network_cluster_properties[[i]] <- list(shape = "cylinder",
-                                            cluster_cell_types = cluster_cell_types,
-                                            cluster_cell_proportions = cluster_cell_proportions,
-                                            radius = curr_width,
-                                            start_loc = start_loc,
-                                            end_loc = end_loc)
-  }
-
-  network_spe <- simulate_clusters3D(spe,
-                                     cluster_properties = network_cluster_properties,
-                                     plot_image = F)
-
-  # Update current meta data
-  metadata <- spe@metadata
-  if (is.null(cluster_properties$cluster_type)) cluster_properties <- append(list(cluster_type = "regular"), cluster_properties)
-  cluster_properties[["cylinders"]] <- network_cluster_properties # Include metadata of cylinders used to make up network
-  metadata[["simulation"]][[paste("cluster", length(metadata[["simulation"]]), sep = "_")]] <- cluster_properties
-
-  network_spe@metadata <- metadata
-
-  return(network_spe)
-}
-simulate_network_dr <- function(spe,
-                                dr_properties) {
-
-  # Check input parameters
-  input_parameters <- dr_properties
-  input_parameters[["spe"]] <- spe
-  input_parameter_check_value <- check_input_parameters(input_parameters)
-  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
-
-  # Get network double ring properties
-  cluster_cell_types <- dr_properties$cluster_cell_types
-  cluster_cell_proportions <- dr_properties$cluster_cell_proportions
-  n_edges <- dr_properties$n_edges
-  width <- dr_properties$width
-  centre_loc <- dr_properties$centre_loc
-  radius <- dr_properties$radius
-  inner_ring_cell_types <- dr_properties$inner_ring_cell_types
-  inner_ring_cell_proportions <- dr_properties$inner_ring_cell_proportions
-  inner_ring_width <- dr_properties$inner_ring_width
-  outer_ring_cell_types <- dr_properties$outer_ring_cell_types
-  outer_ring_cell_proportions <- dr_properties$outer_ring_cell_proportions
-  outer_ring_width <- dr_properties$outer_ring_width
-
-  # Number of vertices is always one more than the number of edges for the MST will we make
-  n_vertices <- n_edges + 1
-
-  ## Generate n_vertices random points with coords inside a sphere with given radius and centre loc.
-  # Starting with 1000 points inside a cube should be a good enough buffer, unless the user wants more than 1000 edges...
-  # Let's stop them from inputting more than 99
-  max_edges <- 99
-  if (n_edges > max_edges) stop("Only networks with less than 100 edges can be simulated.")
-  random_coords <- data.frame(x = runif(1000, centre_loc[1] - radius, centre_loc[1] + radius),
-                              y = runif(1000, centre_loc[2] - radius, centre_loc[2] + radius),
-                              z = runif(1000, centre_loc[3] - radius, centre_loc[3] + radius))
-
-  # Then subset points which are inside the sphere
-  random_coords <- random_coords[(random_coords$x - centre_loc[1])^2 +
-                                   (random_coords$y - centre_loc[2])^2 +
-                                   (random_coords$z- centre_loc[3])^2 <= radius^2, ]
-
-  ## Subset further and pick 'n_vertices' coords to represent the vertices
-  random_coords <- dplyr:sample_n(random_coords, n_vertices)
-
-  ## Get adjacency matrix from points (pairwise distance between points)
-  # Assume all points have an edge between each other
-  # Assume weight of each edge is equal to the distance between points
-  adj_mat <- -1 * apcluster::negDistMat(random_coords)
-
-  ## Use prim's algorithm to get edges (i.e. the cells connected by each edge)
-  # Input is the adjacency matrix of the graph (i.e. output from -1 * apcluster::negDistMat(df of coords))
-  prims_algorithm <- function(graph) {
-
-    # Number of vertices is number of points
-    num_vertices <- nrow(graph)
-
-    # Start with no vertices selected except first
-    selected <- rep(FALSE, num_vertices)
-    selected[1] <- TRUE
-
-    # Create tree_edge matrix. Currently zero, each row represents the two vertices the edge joins
-    tree_edges <- matrix(0,
-                         nrow = num_vertices - 1,
-                         ncol = 2)
-
-    # Iterate until we select enough edges (one less than the number of vertices for a MST)
-    num_edges <- 0
-    while (num_edges < num_vertices - 1) {
-      # Set initial temp values for weight and vertex
-      min_weight <- Inf
-      min_vertex <- -1
-
-      # Iterate through each currently selected vertex
-      for (i in seq(num_vertices)) {
-
-        # Found a currently selected vertex
-        if (selected[i] == TRUE) {
-
-          # Iterate through each unselected vertex and find the nearest one
-          for (j in seq(num_vertices)) {
-            if (!selected[j] && graph[i, j] < min_weight) {
-              min_weight <- graph[i, j]
-              min_vertex <- j
-              curr_vertex <- i
-            }
-          }
-        }
-      }
-
-      # Current edge connects the min_vertex and curr_vertex
-      tree_edges[num_edges + 1, ] <- c(min_vertex, curr_vertex)
-      selected[min_vertex] <- TRUE
-      num_edges <- num_edges + 1
-    }
-    return(tree_edges)
-  }
-
-  tree_edges <- prims_algorithm(adj_mat)
-
-  ### Determine width of cylinders so that cylinders further away are thinner
-  get_tree_depth <- function(tree_edges) {
-
-    tree_edges <- data.frame(tree_edges)
-    colnames(tree_edges) <- c("vertex1", "vertex2")
-
-    # Set the initial depth of each tree_edge to be NA.
-    tree_edges$depth <- NA
-
-    # Get vertices on the 'outskirts' of MST (leaf_vertices which have a depth of 1)
-    tree_vertices <- c(tree_edges[ , 1], tree_edges[ , 2])
-    leaf_vertices <- as.numeric(names(table(tree_vertices))[table(tree_vertices) == 1])
-
-    # Start with leaf_vertices
-    curr_vertices <- leaf_vertices
-    curr_depth <- 1
-
-    while (NA %in% tree_edges$depth) {
-
-      # New vertices will be those adjacent to the current vertices
-      new_vertices <- c()
-
-      # Check each current vertex
-      for (vertex in curr_vertices) {
-        # Start with vertex1
-        curr_edges <- which(tree_edges$vertex1 == vertex)
-        tree_edges[curr_edges, "depth"][is.na(tree_edges[curr_edges, "depth"])] <- curr_depth
-        new_vertices <- c(new_vertices, tree_edges[curr_edges, "vertex2"])
-
-        # Then vertex2
-        curr_edges <- which(tree_edges$vertex2 == vertex)
-        tree_edges[curr_edges, "depth"][is.na(tree_edges[curr_edges, "depth"])] <- curr_depth
-        new_vertices <- c(new_vertices, tree_edges[curr_edges, "vertex1"])
-
-        # Only keep unique vertices
-        new_vertices <- unique(new_vertices)
-      }
-
-      curr_depth <- curr_depth + 1
-      curr_vertices <- new_vertices
-    }
-
-    return(tree_edges)
-  }
-
-  tree_edges <- get_tree_depth(tree_edges)
-
-  ## Get cluster properties using edge data
-  network_dr_properties <- list()
-  max_depth <- max(tree_edges[["depth"]])
-
-  for (i in seq(n_edges)) {
-    start_loc <- as.numeric(random_coords[tree_edges[i, "vertex1"], ])
-    end_loc <- as.numeric(random_coords[tree_edges[i, "vertex2"], ])
-    curr_width <- (1 - 0.10 * (max_depth - tree_edges[i, "depth"])) * width # 10% decrease with each depth
-
-    # Very unlikely case when width is negative, just ignore these cylinders
-    if (width < 0) {
-      width <- 0
-    }
-
-    network_dr_properties[[i]] <- list(shape = "cylinder",
-                                       cluster_cell_types = cluster_cell_types,
-                                       cluster_cell_proportions = cluster_cell_proportions,
-                                       radius = curr_width,
-                                       start_loc = start_loc,
-                                       end_loc = end_loc,
-                                       inner_ring_cell_types = inner_ring_cell_types,
-                                       inner_ring_cell_proportions = inner_ring_cell_proportions,
-                                       inner_ring_width = inner_ring_width,
-                                       outer_ring_cell_types = outer_ring_cell_types,
-                                       outer_ring_cell_proportions = outer_ring_cell_proportions,
-                                       outer_ring_width = outer_ring_width)
-  }
-
-  network_spe <- simulate_double_rings3D(spe,
-                                         dr_properties = network_dr_properties,
-                                         plot_image = F)
-
-  # Update current meta data
-  metadata <- spe@metadata
-  if (is.null(dr_properties$cluster_type)) dr_properties <- append(list(cluster_type = "double ring"), dr_properties)
-  dr_properties[["cylinders"]] <- network_dr_properties # Include metadata of cylinders used to make up network
-  metadata[["simulation"]][[paste("cluster", length(metadata[["simulation"]]), sep = "_")]] <- dr_properties
-
-  network_spe@metadata <- metadata
-
-  return(network_spe)
-}
-simulate_network_ring <- function(spe,
-                                  ring_properties) {
-
-  # Check input parameters
-  input_parameters <- ring_properties
-  input_parameters[["spe"]] <- spe
-  input_parameter_check_value <- check_input_parameters(input_parameters)
-  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
-
-  # Get network ring properties
-  cluster_cell_types <- ring_properties$cluster_cell_types
-  cluster_cell_proportions <- ring_properties$cluster_cell_proportions
-  n_edges <- ring_properties$n_edges
-  width <- ring_properties$width
-  centre_loc <- ring_properties$centre_loc
-  radius <- ring_properties$radius
-  ring_cell_types <- ring_properties$ring_cell_types
-  ring_cell_proportions <- ring_properties$ring_cell_proportions
-  ring_width <- ring_properties$ring_width
-
-  # Number of vertices is always one more than the number of edges for the MST will we make
-  n_vertices <- n_edges + 1
-
-  ## Generate n_vertices random points with coords inside a sphere with given radius and centre loc.
-  # Starting with 1000 points inside a cube should be a good enough buffer, unless the user wants more than 1000 edges...
-  # Lets stop them from inputting more than 99
-  max_edges <- 99
-  if (n_edges > max_edges) stop("Only networks with less than 100 edges can be simulated")
-  random_coords <- data.frame(x = runif(1000, centre_loc[1] - radius, centre_loc[1] + radius),
-                              y = runif(1000, centre_loc[2] - radius, centre_loc[2] + radius),
-                              z = runif(1000, centre_loc[3] - radius, centre_loc[3] + radius))
-
-  # Then subset points which are inside the sphere
-  random_coords <- random_coords[(random_coords$x - centre_loc[1])^2 +
-                                   (random_coords$y - centre_loc[2])^2 +
-                                   (random_coords$z- centre_loc[3])^2 <= radius^2, ]
-
-  ## Subset further and pick 'n_vertices' coords to represent the vertices
-  random_coords <- dplyr:sample_n(random_coords, n_vertices)
-
-  ## Get adjacency matrix from points (pairwise distance between points)
-  # Assume all points have an edge between each other
-  # Assume weight of each edge is equal to the distance between points
-  adj_mat <- -1 * apcluster::negDistMat(random_coords)
-
-  ## Use prim's algorithm to get edges (i.e. the cells connected by each edge)
-  # Input is the adjacency matrix of the graph (i.e. output from -1 * apcluster::negDistMat(df of coords))
-  prims_algorithm <- function(graph) {
-
-    # Number of vertices is number of points
-    num_vertices <- nrow(graph)
-
-    # Start with no vertices selected except first
-    selected <- rep(FALSE, num_vertices)
-    selected[1] <- TRUE
-
-    # Create tree_edge matrix. Currently zero, each row represents the two vertices the edge joins
-    tree_edges <- matrix(0,
-                         nrow = num_vertices - 1,
-                         ncol = 2)
-
-    # Iterate until we select enough edges (one less than the number of vertices for a MST)
-    num_edges <- 0
-    while (num_edges < num_vertices - 1) {
-      # Set initial temp values for weight and vertex
-      min_weight <- Inf
-      min_vertex <- -1
-
-      # Iterate through each currently selected vertex
-      for (i in seq(num_vertices)) {
-
-        # Found a currently selected vertex
-        if (selected[i] == TRUE) {
-
-          # Iterate through each unselected vertex and find the nearest one
-          for (j in seq(num_vertices)) {
-            if (!selected[j] && graph[i, j] < min_weight) {
-              min_weight <- graph[i, j]
-              min_vertex <- j
-              curr_vertex <- i
-            }
-          }
-        }
-      }
-
-      # Current edge connects the min_vertex and curr_vertex
-      tree_edges[num_edges + 1, ] <- c(min_vertex, curr_vertex)
-      selected[min_vertex] <- TRUE
-      num_edges <- num_edges + 1
-    }
-    return(tree_edges)
-  }
-
-  tree_edges <- prims_algorithm(adj_mat)
-
-  ### Determine width of cylinders so that cylinders further away are thinner
-  get_tree_depth <- function(tree_edges) {
-
-    tree_edges <- data.frame(tree_edges)
-    colnames(tree_edges) <- c("vertex1", "vertex2")
-
-    # Set the initial depth of each tree_edge to be NA.
-    tree_edges$depth <- NA
-
-    # Get vertices on the 'outskirts' of MST (leaf_vertices which have a depth of 1)
-    tree_vertices <- c(tree_edges[ , 1], tree_edges[ , 2])
-    leaf_vertices <- as.numeric(names(table(tree_vertices))[table(tree_vertices) == 1])
-
-    # Start with leaf_vertices
-    curr_vertices <- leaf_vertices
-    curr_depth <- 1
-
-    while (NA %in% tree_edges$depth) {
-
-      # New vertices will be those adjacent to the current vertices
-      new_vertices <- c()
-
-      # Check each current vertex
-      for (vertex in curr_vertices) {
-        # Start with vertex1
-        curr_edges <- which(tree_edges$vertex1 == vertex)
-        tree_edges[curr_edges, "depth"][is.na(tree_edges[curr_edges, "depth"])] <- curr_depth
-        new_vertices <- c(new_vertices, tree_edges[curr_edges, "vertex2"])
-
-        # Then vertex2
-        curr_edges <- which(tree_edges$vertex2 == vertex)
-        tree_edges[curr_edges, "depth"][is.na(tree_edges[curr_edges, "depth"])] <- curr_depth
-        new_vertices <- c(new_vertices, tree_edges[curr_edges, "vertex1"])
-
-        # Only keep unique vertices
-        new_vertices <- unique(new_vertices)
-      }
-
-      curr_depth <- curr_depth + 1
-      curr_vertices <- new_vertices
-    }
-
-    return(tree_edges)
-  }
-
-  tree_edges <- get_tree_depth(tree_edges)
-
-  ## Get cluster properties using edge data
-  network_ring_properties <- list()
-  max_depth <- max(tree_edges[["depth"]])
-
-  for (i in seq(n_edges)) {
-    start_loc <- as.numeric(random_coords[tree_edges[i, "vertex1"], ])
-    end_loc <- as.numeric(random_coords[tree_edges[i, "vertex2"], ])
-    curr_width <- (1 - 0.10 * (max_depth - tree_edges[i, "depth"])) * width # 10% decrease with each depth
-
-    # Very unlikely case when width is negative, just ignore these cylinders
-    if (width < 0) {
-      width <- 0
-    }
-
-    network_ring_properties[[i]] <- list(shape = "cylinder",
-                                         cluster_cell_types = cluster_cell_types,
-                                         cluster_cell_proportions = cluster_cell_proportions,
-                                         radius = curr_width,
-                                         start_loc = start_loc,
-                                         end_loc = end_loc,
-                                         ring_cell_types = ring_cell_types,
-                                         ring_cell_proportions = ring_cell_proportions,
-                                         ring_width = ring_width)
-  }
-
-  network_spe <- simulate_rings3D(spe,
-                                  ring_properties = network_ring_properties,
-                                  plot_image = F)
-
-  # Update current meta data
-  metadata <- spe@metadata
-  if (is.null(ring_properties$cluster_type)) ring_properties <- append(list(cluster_type = "ring"), ring_properties)
-  ring_properties[["cylinders"]] <- network_ring_properties # Include metadata of cylinders used to make up network
-  metadata[["simulation"]][[paste("cluster", length(metadata[["simulation"]]), sep = "_")]] <- ring_properties
-
-  network_spe@metadata <- metadata
-
-  return(network_spe)
-}
-simulate_ordered_background_cells3D <- function(n_cells,
-                                                length,
-                                                width,
-                                                height,
-                                                jitter_proportion = 0.25,
-                                                background_cell_type = "Others",
-                                                plot_image = TRUE) {
-
-  # Check input parameters
-  input_parameters <- list("n_cells" = n_cells,
-                           "length" = length,
-                           "width" = width,
-                           "height" = height,
-                           "jitter_proportion" = jitter_proportion,
-                           "background_cell_type" = background_cell_type,
-                           "plot_image" = plot_image)
-  input_parameter_check_value <- check_input_parameters(input_parameters)
-  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
-
-  # Obtain distance between each point using MAGIC formula
-  d_cells <- ((sqrt(2) * length * width * height)/n_cells)^(1/3)
-
-  # Get distance between rows, columns and layers using 'd_cells'
-  d_rows <- d_cells
-  d_cols <- (sqrt(3) / 2) * d_cells
-  d_lays <- (sqrt(6) / 3) * d_cells
-
-  # Get number of rows, columns and layers
-  n_rows <- round(length / d_rows)
-  n_cols <- round(width / d_cols)
-  n_lays <- round(height / d_lays)
-
-  # Step 0. Assume points are on a 3D rectangular grid
-  rows <- rep(seq(n_rows), n_cols * n_lays) * d_rows
-  cols <- rep(rep(seq(n_cols), each = n_rows), n_lays) * d_cols
-  lays <- rep(seq(n_lays), each = n_rows * n_cols) * d_lays
-
-  # Step 1. For every odd sheet, every even row shifts by d_cells/2 right
-  if (n_cols %% 2 == 0) {
-    shift <- rep(c(rep(0, n_rows), rep(d_cells/2, n_rows)), n_cols/2)
-  }
-  else {
-    shift <- c(rep(c(rep(0, n_rows), rep(d_cells/2, n_rows)), n_cols/2), rep(0, n_rows))
-  }
-  rows <- rows + c(shift, rep(0, n_rows * n_cols)) # Shift each even row by d_cells/2 right
-
-  # Step 2. For every even sheet, odd rows shift d_cells/2 right, all rows shift d_cells/(2*sqrt(3)) up
-  if (n_cols %% 2 == 0) {
-    shift <- rep(c(rep(d_cells/2, n_rows), rep(0, n_rows)), n_cols/2)
-  }
-  else {
-    shift <- c(rep(c(rep(d_cells/2, n_rows), rep(0, n_rows)), n_cols/2), rep(d_cells/2, n_rows))
-  }
-  rows <- rows + c(rep(0, n_rows * n_cols), shift) # Shift each odd row by d_cells/2 right
-  cols <- cols + rep(c(0, d_cells/(2 * sqrt(3))), each = n_rows * n_cols) # Shift all rows by d_cells/(2*sqrt(3)) up
-
-  # Get total number of cells (should be roughly equal to n_cells)
-  n_total <- n_rows * n_cols * n_lays
-
-  # Add randomness to the location of the cells
-  jitter <- jitter_proportion * d_cells # Jitter is proportional to distance between points in hexagonal grid
-  jitter_row <- runif(n_total, -jitter, jitter)
-  jitter_col <- runif(n_total, -jitter, jitter)
-  jitter_lay <- runif(n_total, -jitter, jitter)
-
-  rows <- rows + jitter_row
-  cols <- cols + jitter_col
-  lays <- lays + jitter_lay
-
-  # Put data into data frame
-  df <- data.frame("Cell.X.Position" = rows,
-                   "Cell.Y.Position" = cols,
-                   "Cell.Z.Position" = lays,
-                   "Cell.Type" = background_cell_type)
-  df$Cell.ID <- paste("Cell", seq(nrow(df)), sep = "_")
-
-  # Get metadata
-  background_metadata <- list("background_type" = "normal",
-                              "n_cells" = n_cells,
-                              "length" = length,
-                              "width" = width,
-                              "height" = height,
-                              "jitter_proportion" = jitter_proportion,
-                              "cell_types" = background_cell_type,
-                              "cell_proportions" = 1)
-  simulation_metadata <- list(background = background_metadata)
-
-  ## Convert data frame to spe object
-  spe <- SpatialExperiment::SpatialExperiment(
-    assay = matrix(data = NA, nrow = 0, ncol = nrow(df)),
-    colData = df,
-    spatialCoordsNames = c("Cell.X.Position", "Cell.Y.Position", "Cell.Z.Position"),
-    metadata = list(simulation = simulation_metadata))
-
-  # Plot
-  if (plot_image) {
-    fig <- plot_cells3D(spe,
-                        background_cell_type,
-                        "lightgray")
-    methods::show(fig)
-  }
-
-  return(spe)
-}
-simulate_random_background_cells3D <- function(n_cells,
-                                               length,
-                                               width,
-                                               height,
-                                               minimum_distance_between_cells,
-                                               background_cell_type = "Others",
-                                               plot_image = TRUE) {
-
-  # Check input parameters
-  input_parameters <- list("n_cells" = n_cells,
-                           "length" = length,
-                           "width" = width,
-                           "height" = height,
-                           "minimum_distance_between_cells" = minimum_distance_between_cells,
-                           "background_cell_type" = background_cell_type,
-                           "plot_image" = plot_image)
-  input_parameter_check_value <- check_input_parameters(input_parameters)
-  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
-
-  # Need to over-sample as cells which are too close will be removed later
-  n_cells_inflated <- n_cells * 2
-
-  # Use poisson distribution to sample points
-  poisson_distribution3D <- function(n_cells,
-                                     length,
-                                     width,
-                                     height)  {
-
-    # Choose lambda
-    lambda <- 5
-
-    # Set number of rows, columns and layers
-    nRows <- nCols <- nLays <- round((n_cells/lambda)^(1/3))
-
-    # Get number of cubes in grid
-    nCubes <- nRows * nCols * nLays
-
-    # Get pois vector
-    pois <- rpois(nCubes, lambda)
-
-    # Get points for each prism region
-    x <- c()
-    y <- c()
-    z <- c()
-
-    for (row in seq(nRows)) {
-
-      for (col in seq(nCols)) {
-
-        for (lay in seq(nLays)) {
-          current_cube_index <- nRows^2 * (row - 1) + nCols * (col - 1) + lay
-
-          x <- append(x, runif(pois[current_cube_index], row - 1, row))
-          y <- append(y, runif(pois[current_cube_index], col - 1, col))
-          z <- append(z, runif(pois[current_cube_index], lay - 1, lay))
-        }
-      }
-    }
-    x <- x * length / nRows
-    y <- y * width / nCols
-    z <- z * height / nLays
-
-    df <- data.frame("Cell.X.Position" = x,
-                     "Cell.Y.Position" = y,
-                     "Cell.Z.Position" = z)
-
-    return(df)
-  }
-
-  pois_df <- poisson_distribution3D(n_cells = n_cells_inflated,
-                                    length = length,
-                                    width = width,
-                                    height = height)
-
-  # Add integer rownames to data frame - each cell is labelled by an integer
-  rownames(pois_df) <- seq(nrow(pois_df))
-
-  ### Check if all other cells are to close to the current cell
-  # Use frNN function: for each point, get all points within min_d of it
-  pois_df_distances <- dbscan::frNN(pois_df,
-                                    eps = minimum_distance_between_cells,
-                                    query = NULL,
-                                    sort = FALSE)
-
-  # For each cell, get all other cells which were within 'minimum_distance_between_cells'
-  pois_df_distances_ids <- pois_df_distances$id
-
-  # Filter out zero length cells
-  pois_df_distances_ids <- Filter(function(x) length(x) != 0, pois_df_distances_ids)
-
-  # Get integer labels for the remaining cells
-  pois_df_distances_ids_names <- as.integer(names(pois_df_distances_ids))
-
-  # Determine which cells should be chosen from pois_df
-  cells_chosen <- rep(T, nrow(pois_df))
-  for (i in seq_len(length(pois_df_distances_ids))) {
-    cells_too_close <- pois_df_distances_ids[[i]]
-
-    if (cells_chosen[pois_df_distances_ids_names[i]]) cells_chosen[cells_too_close] <- F
-  }
-
-  pois_df <- pois_df[cells_chosen, ]
-
-  # If number of cells remaining is still higher than n_cells, randomly subset n_cells cells
-  if (nrow(pois_df) > n_cells) pois_df <- dplyr::sample_n(pois_df, n_cells)
-
-  # Add Cell.Type and Cell.ID
-  pois_df$Cell.Type <- background_cell_type
-  pois_df$Cell.ID <- paste("Cell", seq(nrow(pois_df)), sep = "_")
-
-  # Get metadata
-  background_metadata <- list("background_type" = "random",
-                              "n_cells" = n_cells,
-                              "length" = length,
-                              "width" = width,
-                              "height" = height,
-                              "minimum_distance_between_cells" = minimum_distance_between_cells,
-                              "cell_types" = background_cell_type,
-                              "cell_proportions" = 1)
-  simulation_metadata <- list(background = background_metadata)
-
-  ## Convert data frame to spe object
-  spe <- SpatialExperiment::SpatialExperiment(
-    assay = matrix(data = NA, nrow = 0, ncol = nrow(pois_df)),
-    colData = pois_df,
-    spatialCoordsNames = c("Cell.X.Position", "Cell.Y.Position", "Cell.Z.Position"),
-    metadata = list(simulation = simulation_metadata))
-
-  # Plot
-  if (plot_image) {
-    fig <- plot_cells3D(spe,
-                        background_cell_type,
-                        "lightgray")
-    methods::show(fig)
-  }
-
-  return(spe)
-}
-simulate_rings3D <- function(spe,
-                             ring_properties_list,
-                             plot_image = TRUE,
-                             plot_cell_types = NULL,
-                             plot_colours = NULL) {
-
-  # Check shape variable of ring_properties_list
-  shapes <- sapply(ring_properties_list, function(x) {return(x[["shape"]])})
-  n_invalid_shapes <- sum(!(shapes %in% c("sphere", "ellipsoid", "cylinder", "network")))
-  if (n_invalid_shapes > 0) {
-    stop("`ring_properties_list` contains invalid shape parameters or no shape parameters.")
-  }
-
-  for (i in seq(length(ring_properties_list))) {
-
-    shape <- shapes[[i]]
-
-    ### Sphere shape with ring
-    if (shape == "sphere") {
-      spe <- simulate_sphere_ring(spe, ring_properties_list[[i]])
-    }
-
-    ### Ellipsoid shape with ring
-    else if (shape == "ellipsoid") {
-      spe <- simulate_ellipsoid_ring(spe, ring_properties_list[[i]])
-    }
-
-    ### Cylinder shape with ring
-    else if (shape == "cylinder") {
-      spe <- simulate_cylinder_ring(spe, ring_properties_list[[i]])
-    }
-
-    ### Network shape with ring
-    else if (shape == "network") {
-      spe <- simulate_network_ring(spe, ring_properties_list[[i]])
-    }
-  }
-
-  # Plot
-  if (plot_image) {
-    fig <- plot_cells3D(spe,
-                        plot_cell_types,
-                        plot_colours)
-    methods::show(fig)
-  }
-
-  return(spe)
-}
-
-simulate_spe_metadata3D <- function(spe_metadata,
-                                    plot_image = TRUE,
-                                    plot_cell_types = NULL,
-                                    plot_colours = NULL) {
-
-  # First element should contain background metadata
-  bg_metadata <- spe_metadata[[1]]
-  if (!(is.character(bg_metadata$background_type) && length(bg_metadata$background_type) == 1)) {
-    stop("background_type parameter found in the metadata background list is not a character.")
-  }
-
-  if (bg_metadata$background_type == "random") {
-    spe <- simulate_random_background_cells3D(bg_metadata$n_cells,
-                                              bg_metadata$length,
-                                              bg_metadata$width,
-                                              bg_metadata$height,
-                                              bg_metadata$minimum_distance_between_cells,
-                                              plot_image = F)
-  }
-  else if (bg_metadata$background_type == "ordered") {
-    spe <- simulate_ordered_background_cells3D(bg_metadata$n_cells,
-                                               bg_metadata$length,
-                                               bg_metadata$width,
-                                               bg_metadata$height,
-                                               bg_metadata$jitter_proportion,
-                                               plot_image = F)
-  }
-  else {
-    stop("background_type parameter found in the first list must be 'random' or 'ordered'.")
-  }
-  # Apply background mixing
-  spe <- simulate_mixing3D(spe,
-                           bg_metadata$cell_types,
-                           bg_metadata$cell_proportions,
-                           plot_image = F)
-
-  ### If there is only background metadata, we are done
-  if (length(spe_metadata) == 1) {
-
-    # Plot
-    if (plot_image) {
-      fig <- plot_cells3D(spe,
-                          plot_cell_types,
-                          plot_colours)
-      methods::show(fig)
-    }
-
-    return(spe)
-  }
-
-  ### All other elements should help to simulate clusters
-  for (i in 2:length(spe_metadata)) {
-    cluster_metadata <- spe_metadata[[i]]
-
-    if (!(is.character(cluster_metadata$cluster_type) && length(cluster_metadata$cluster_type) == 1)) {
-      stop(paste("cluster_type parameter found in the metadata cluster list", i,"is not a character."))
-    }
-
-    if (cluster_metadata$cluster_type == "regular") {
-      spe <- simulate_clusters3D(spe, list(cluster_metadata), plot_image = F)
-    }
-    else if (cluster_metadata$cluster_type == "ring") {
-      spe <- simulate_rings3D(spe, list(cluster_metadata), plot_image = F)
-    }
-    else if (cluster_metadata$cluster_type == "double ring") {
-      spe <- simulate_double_rings3D(spe, list(cluster_metadata), plot_image = F)
-    }
-    else {
-      stop("cluster_type parameter must be either 'regular', 'ring' or 'double ring'.")
-    }
-  }
-
-  # Plot
-  if (plot_image) {
-    fig <- plot_cells3D(spe,
-                        plot_cell_types,
-                        plot_colours)
-    methods::show(fig)
-  }
-
-  return(spe)
-}
-
-simulate_sphere_cluster <- function(spe,
-                                    cluster_properties) {
-
-  # Check input parameters
-  input_parameters <- cluster_properties
-  input_parameters[["spe"]] <- spe
-  input_parameter_check_value <- check_input_parameters(input_parameters)
-  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
-
-  # Get sphere properties
-  cluster_cell_types <- cluster_properties$cluster_cell_types
-  cluster_cell_proportions <- cluster_properties$cluster_cell_proportions
-  radius <- cluster_properties$radius
-  centre_loc <- cluster_properties$centre_loc
-
-  # Change cell types in the sphere cluster
-  spe_coords <- data.frame(SpatialExperiment::spatialCoords(spe))
-
-  spe[["Cell.Type"]] <- ifelse((spe_coords$Cell.X.Position - centre_loc[1])^2 +
-                                 (spe_coords$Cell.Y.Position - centre_loc[2])^2 +
-                                 (spe_coords$Cell.Z.Position - centre_loc[3])^2 <= radius^2,
-                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
-                               spe[["Cell.Type"]])
-
-  # Update current meta data
-  if (is.null(cluster_properties$cluster_type)) cluster_properties <- append(list(cluster_type = "regular"), cluster_properties)
-  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- cluster_properties
-
-  return(spe)
-}
-simulate_sphere_dr <- function(spe,
-                               dr_properties) {
-
-  # Check input parameters
-  input_parameters <- dr_properties
-  input_parameters[["spe"]] <- spe
-  input_parameter_check_value <- check_input_parameters(input_parameters)
-  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
-
-  # Get sphere double ring properties
-  cluster_cell_types <- dr_properties$cluster_cell_types
-  cluster_cell_proportions <- dr_properties$cluster_cell_proportions
-  radius <- dr_properties$radius
-  centre_loc <- dr_properties$centre_loc
-  inner_ring_cell_types <- dr_properties$inner_ring_cell_types
-  inner_ring_cell_proportions <- dr_properties$inner_ring_cell_proportions
-  inner_ring_width <- dr_properties$inner_ring_width
-  outer_ring_cell_types <- dr_properties$outer_ring_cell_types
-  outer_ring_cell_proportions <- dr_properties$outer_ring_cell_proportions
-  outer_ring_width <- dr_properties$outer_ring_width
-
-  ## Change cell types in the sphere ringed cluster
-  spe_coords <- data.frame(SpatialExperiment::spatialCoords(spe))
-
-  # Start with cells in outer ring
-  spe[["Cell.Type"]] <- ifelse((spe_coords$Cell.X.Position - centre_loc[1])^2 +
-                                 (spe_coords$Cell.Y.Position - centre_loc[2])^2 +
-                                 (spe_coords$Cell.Z.Position - centre_loc[3])^2 <= (radius + inner_ring_width + outer_ring_width)^2,
-                               sample(outer_ring_cell_types, size = ncol(spe), replace = TRUE, prob = outer_ring_cell_proportions),
-                               spe[["Cell.Type"]])
-
-  # Then do cells in inner ring
-  spe[["Cell.Type"]] <- ifelse((spe_coords$Cell.X.Position - centre_loc[1])^2 +
-                                 (spe_coords$Cell.Y.Position - centre_loc[2])^2 +
-                                 (spe_coords$Cell.Z.Position - centre_loc[3])^2 <= (radius + inner_ring_width)^2,
-                               sample(inner_ring_cell_types, size = ncol(spe), replace = TRUE, prob = inner_ring_cell_proportions),
-                               spe[["Cell.Type"]])
-
-  # Then do cells in the cluster
-  spe[["Cell.Type"]] <- ifelse((spe_coords$Cell.X.Position - centre_loc[1])^2 +
-                                 (spe_coords$Cell.Y.Position - centre_loc[2])^2 +
-                                 (spe_coords$Cell.Z.Position - centre_loc[3])^2 <= radius^2,
-                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
-                               spe[["Cell.Type"]])
-
-  # Update current meta data
-  if (is.null(dr_properties$cluster_type)) dr_properties <- append(list(cluster_type = "double ring"), dr_properties)
-  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- dr_properties
-
-  return(spe)
-}
-
-simulate_sphere_ring <- function(spe,
-                                 ring_properties) {
-
-  # Check input parameters
-  input_parameters <- ring_properties
-  input_parameters[["spe"]] <- spe
-  input_parameter_check_value <- check_input_parameters(input_parameters)
-  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
-
-  # Get sphere ring properties
-  cluster_cell_types <- ring_properties$cluster_cell_types
-  cluster_cell_proportions <- ring_properties$cluster_cell_proportions
-  radius <- ring_properties$radius
-  centre_loc <- ring_properties$centre_loc
-  ring_cell_types <- ring_properties$ring_cell_types
-  ring_cell_proportions <- ring_properties$ring_cell_proportions
-  ring_width <- ring_properties$ring_width
-
-  ## Change cell types in the sphere ringed cluster
-  spe_coords <- data.frame(SpatialExperiment::spatialCoords(spe))
-
-  # Start with cells in ring
-  spe[["Cell.Type"]] <- ifelse((spe_coords$Cell.X.Position - centre_loc[1])^2 +
-                                 (spe_coords$Cell.Y.Position - centre_loc[2])^2 +
-                                 (spe_coords$Cell.Z.Position - centre_loc[3])^2 <= (radius + ring_width)^2,
-                               sample(ring_cell_types, size = ncol(spe), replace = TRUE, prob = ring_cell_proportions),
-                               spe[["Cell.Type"]])
-
-  # Then do cells in the cluster
-  spe[["Cell.Type"]] <- ifelse((spe_coords$Cell.X.Position - centre_loc[1])^2 +
-                                 (spe_coords$Cell.Y.Position - centre_loc[2])^2 +
-                                 (spe_coords$Cell.Z.Position - centre_loc[3])^2 <= radius^2,
-                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
-                               spe[["Cell.Type"]])
-
-  # Update current meta data
-  if (is.null(ring_properties$cluster_type)) ring_properties <- append(list(cluster_type = "ring"), ring_properties)
-  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- ring_properties
-
-  return(spe)
-}
-
 simulate_background_interactive <- function() {
 
   ### Message strings
-  message_background <- paste("Hello spaSim-3D user, how do you want your background cells to look like?\n
+  message_background <- paste("Hello spaSim3D user, how do you want your background cells to look like?\n
           1. Random pattern\n
           2. Ordered pattern\n\n",
                               "In a random pattern, cells are placed randomly...\n",
@@ -1672,7 +134,12 @@ simulate_background_interactive <- function() {
 
     valid_input <- FALSE
     while (!valid_input) {
-      user_input <- readline(prompt = prompt)
+      if (interactive) {
+        user_input <- readline(prompt = prompt)
+      } else {
+        user_input <- 1
+      }
+
       # Try converting to numeric
       integer_value <- tryCatch({as.numeric(user_input)}, error = function(e) NA)
 
@@ -2064,7 +531,7 @@ simulate_background_interactive <- function() {
 simulate_cluster_interactive <- function(simulated_spe = NULL) {
 
   ### Message strings
-  message_no_simulated_spe <- paste("Hello spaSim-3D user. Please input your simulated spe object into this function.\n",
+  message_no_simulated_spe <- paste("Hello spaSim3D user. Please input your simulated spe object into this function.\n",
                                     "If you don't have any, you can use the spaSim3D_background_integrator function")
 
   message_shape_choice <- paste("Hello spaSim-3D user, hopefully you can see a plot of your current spe object. What type of shape do you want your cluster to be?\n
@@ -2385,7 +852,7 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
         properties[[1]][[cell_proportion_option]] <- cell_proportions
 
         ## Convert spe object to data frame
-        df <- data.frame(SpatialExperiment::spatialCoords(simulated_spe), "Cell.Type" = simulated_spe[["Cell.Type"]])
+        df <- data.frame(spatialCoords(simulated_spe), "Cell.Type" = simulated_spe[["Cell.Type"]])
 
         ## Just change the cell type of the temp_cell_type, no need to actually re-simulate
         df[["Cell.Type"]] <- ifelse(df[["Cell.Type"]] == temp_cell_type,
@@ -2867,6 +1334,1513 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
   return(simulated_spe_new)
 }
 
+simulate_clusters3D <- function(spe,
+                                cluster_properties_list,
+                                plot_image = TRUE,
+                                plot_cell_types = NULL,
+                                plot_colours = NULL) {
+
+  # Check shape variable of cluster_properties
+  shapes <- sapply(cluster_properties_list, function(x) {return(x[["shape"]])})
+  n_invalid_shapes <- sum(!(shapes %in% c("sphere", "ellipsoid", "cylinder", "network")))
+  if (n_invalid_shapes > 0) {
+    stop("`cluster_properties_list` contains invalid shape parameters or no shape parameters.")
+  }
+
+  for (i in seq(length(cluster_properties_list))) {
+
+    shape <- shapes[[i]]
+
+    ### Sphere shape
+    if (shape == "sphere") {
+      spe <- simulate_sphere_cluster(spe, cluster_properties_list[[i]])
+    }
+
+    ### Ellipsoid shape
+    if (shape == "ellipsoid") {
+      spe <- simulate_ellipsoid_cluster(spe, cluster_properties_list[[i]])
+    }
+
+    ### Cylinder shape
+    if (shape == "cylinder") {
+      spe <- simulate_cylinder_cluster(spe, cluster_properties_list[[i]])
+    }
+
+    ### Network shape
+    if (shape == "network") {
+      spe <- simulate_network_cluster(spe, cluster_properties_list[[i]])
+    }
+  }
+
+  # Plot
+  if (plot_image) {
+    fig <- plot_cells3D(spe,
+                        plot_cell_types,
+                        plot_colours)
+    methods::show(fig)
+  }
+
+  return(spe)
+}
+
+simulate_cylinder_cluster <- function(spe,
+                                      cluster_properties) {
+
+  # Check input parameters
+  input_parameters <- cluster_properties
+  input_parameters[["spe"]] <- spe
+  input_parameter_check_value <- check_input_parameters(input_parameters)
+  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+
+  # Get cylinder properties
+  cluster_cell_types <- cluster_properties$cluster_cell_types
+  cluster_cell_proportions <- cluster_properties$cluster_cell_proportions
+  radius <- cluster_properties$radius
+  start_loc <- cluster_properties$start_loc
+  end_loc <- cluster_properties$end_loc
+
+  ## Check if start and end coordinates of the cylinder are the same
+  if (identical(start_loc, end_loc)) warning("Start and end coordinates of the cylinder are the same.")
+
+  ## Change cell types in the cylinder cluster
+  spe_coords <- SpatialExperiment::spatialCoords(spe)
+
+  # Get directional vector
+  v1 <- end_loc - start_loc
+
+  # Get 'd values of planes' at start_loc and end_loc
+  d1 <- sum(v1 * start_loc)
+  d2 <- sum(v1 * end_loc)
+
+  # Get vector between from each cell to start_loc
+  v2 <- sweep(spe_coords, 2, end_loc, "-")
+
+  spe[["Cell.Type"]] <- ifelse((!(identical(start_loc, end_loc)) & # Start and end coordinates of the cylinder are the same
+                                  rowSums(sweep(spe_coords, 2, v1, "*")) >= d1 & rowSums(sweep(spe_coords, 2, v1, "*")) <= d2) & # Cell must be between the planes
+                                 (((v1[2]*v2[ , 3] - v1[3]*v2[ , 2])^2 + (v1[1]*v2[ , 3] - v1[3]*v2[ , 1])^2 + (v1[1]*v2[ , 2] - v1[2]*v2[ , 1])^2) / (v1[1]^2 + v1[2]^2 + v1[3]^2) <= radius^2), # Cell must be close enough to the cylinder line
+                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
+                               spe[["Cell.Type"]])
+
+  # Update current meta data
+  if (is.null(cluster_properties$cluster_type)) cluster_properties <- append(list(cluster_type = "regular"), cluster_properties)
+  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- cluster_properties
+
+  return(spe)
+}
+
+simulate_cylinder_dr <- function(spe,
+                                 dr_properties) {
+
+  # Check input parameters
+  input_parameters <- dr_properties
+  input_parameters[["spe"]] <- spe
+  input_parameter_check_value <- check_input_parameters(input_parameters)
+  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+
+  # Get cylinder double ring properties
+  cluster_cell_types <- dr_properties$cluster_cell_types
+  cluster_cell_proportions <- dr_properties$cluster_cell_proportions
+  radius <- dr_properties$radius
+  start_loc <- dr_properties$start_loc
+  end_loc <- dr_properties$end_loc
+  inner_ring_cell_types <- dr_properties$inner_ring_cell_types
+  inner_ring_cell_proportions <- dr_properties$inner_ring_cell_proportions
+  inner_ring_width <- dr_properties$inner_ring_width
+  outer_ring_cell_types <- dr_properties$outer_ring_cell_types
+  outer_ring_cell_proportions <- dr_properties$outer_ring_cell_proportions
+  outer_ring_width <- dr_properties$outer_ring_width
+
+  ## Check if start and end coordinates of the cylinder are the same
+  if (identical(start_loc, end_loc)) warning("Start and end coordinates of the cylinder are the same.")
+
+  ## Change cell types in the cylinder cluster
+  spe_coords <- SpatialExperiment::spatialCoords(spe)
+
+  # Get directional vector
+  v1 <- end_loc - start_loc
+
+  # Get 'd values of planes' at start_loc and end_loc
+  d1 <- sum(v1 * start_loc)
+  d2 <- sum(v1 * end_loc)
+
+  # Get vector between from each cell to start_loc
+  v2 <- sweep(spe_coords, 2, end_loc, "-")
+
+  # Start with cells in outer ring
+  spe[["Cell.Type"]] <- ifelse((!(identical(start_loc, end_loc)) & # Start and end coordinates of the cylinder are the same
+                                  rowSums(sweep(spe_coords, 2, v1, "*")) >= d1 & rowSums(sweep(spe_coords, 2, v1, "*")) <= d2) & # Cell must be between the planes
+                                 (((v1[2]*v2[ , 3] - v1[3]*v2[ , 2])^2 + (v1[1]*v2[ , 3] - v1[3]*v2[ , 1])^2 + (v1[1]*v2[ , 2] - v1[2]*v2[ , 1])^2) / (v1[1]^2 + v1[2]^2 + v1[3]^2) <= (radius + inner_ring_width + outer_ring_width)^2), # Cell must be close enough to the cylinder line
+                               sample(outer_ring_cell_types, size = ncol(spe), replace = TRUE, prob = outer_ring_cell_proportions),
+                               spe[["Cell.Type"]])
+
+  # Start with cells in inner ring
+  spe[["Cell.Type"]] <- ifelse((!(identical(start_loc, end_loc)) & # Start and end coordinates of the cylinder are the same
+                                  rowSums(sweep(spe_coords, 2, v1, "*")) >= d1 & rowSums(sweep(spe_coords, 2, v1, "*")) <= d2) & # Cell must be between the planes
+                                 (((v1[2]*v2[ , 3] - v1[3]*v2[ , 2])^2 + (v1[1]*v2[ , 3] - v1[3]*v2[ , 1])^2 + (v1[1]*v2[ , 2] - v1[2]*v2[ , 1])^2) / (v1[1]^2 + v1[2]^2 + v1[3]^2) <= (radius + inner_ring_width)^2), # Cell must be close enough to the cylinder line
+                               sample(inner_ring_cell_types, size = ncol(spe), replace = TRUE, prob = inner_ring_cell_proportions),
+                               spe[["Cell.Type"]])
+
+  # Then do cells in the cluster
+  spe[["Cell.Type"]] <- ifelse((!(identical(start_loc, end_loc)) & # Start and end coordinates of the cylinder are the same
+                                  rowSums(sweep(spe_coords, 2, v1, "*")) >= d1 & rowSums(sweep(spe_coords, 2, v1, "*")) <= d2) & # Cell must be between the planes
+                                 (((v1[2]*v2[ , 3] - v1[3]*v2[ , 2])^2 + (v1[1]*v2[ , 3] - v1[3]*v2[ , 1])^2 + (v1[1]*v2[ , 2] - v1[2]*v2[ , 1])^2) / (v1[1]^2 + v1[2]^2 + v1[3]^2) <= radius^2), # Cell must be close enough to the cylinder line
+                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
+                               spe[["Cell.Type"]])
+
+  # Update current meta data
+  if (is.null(dr_properties$cluster_type)) dr_properties <- append(list(cluster_type = "double ring"), dr_properties)
+  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- dr_properties
+
+  return(spe)
+}
+
+simulate_cylinder_ring <- function(spe,
+                                   ring_properties) {
+
+  # Check input parameters
+  input_parameters <- ring_properties
+  input_parameters[["spe"]] <- spe
+  input_parameter_check_value <- check_input_parameters(input_parameters)
+  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+
+  # Get cylinder ring properties
+  cluster_cell_types <- ring_properties$cluster_cell_types
+  cluster_cell_proportions <- ring_properties$cluster_cell_proportions
+  radius <- ring_properties$radius
+  start_loc <- ring_properties$start_loc
+  end_loc <- ring_properties$end_loc
+  ring_cell_types <- ring_properties$ring_cell_types
+  ring_cell_proportions <- ring_properties$ring_cell_proportions
+  ring_width <- ring_properties$ring_width
+
+  ## Check if start and end coordinates of the cylinder are the same
+  if (identical(start_loc, end_loc)) warning("Start and end coordinates of the cylinder are the same.")
+
+  ## Change cell types in the cylinder cluster
+  spe_coords <- SpatialExperiment::spatialCoords(spe)
+
+  # Get directional vector
+  v1 <- end_loc - start_loc
+
+  # Get 'd values of planes' at start_loc and end_loc
+  d1 <- sum(v1 * start_loc)
+  d2 <- sum(v1 * end_loc)
+
+  # Get vector between from each cell to start_loc
+  v2 <- sweep(spe_coords, 2, end_loc, "-")
+
+  # Start with cells in ring
+  spe[["Cell.Type"]] <- ifelse((!(identical(start_loc, end_loc)) & # Start and end coordinates of the cylinder are the same
+                                  rowSums(sweep(spe_coords, 2, v1, "*")) >= d1 & rowSums(sweep(spe_coords, 2, v1, "*")) <= d2) & # Cell must be between the planes
+                                 (((v1[2]*v2[ , 3] - v1[3]*v2[ , 2])^2 + (v1[1]*v2[ , 3] - v1[3]*v2[ , 1])^2 + (v1[1]*v2[ , 2] - v1[2]*v2[ , 1])^2) / (v1[1]^2 + v1[2]^2 + v1[3]^2) <= (radius + ring_width)^2), # Cell must be close enough to the cylinder line
+                               sample(ring_cell_types, size = ncol(spe), replace = TRUE, prob = ring_cell_proportions),
+                               spe[["Cell.Type"]])
+
+  # Then do cells in the cluster
+  spe[["Cell.Type"]] <- ifelse((!(identical(start_loc, end_loc)) & # Start and end coordinates of the cylinder are the same
+                                  rowSums(sweep(spe_coords, 2, v1, "*")) >= d1 & rowSums(sweep(spe_coords, 2, v1, "*")) <= d2) & # Cell must be between the planes
+                                 (((v1[2]*v2[ , 3] - v1[3]*v2[ , 2])^2 + (v1[1]*v2[ , 3] - v1[3]*v2[ , 1])^2 + (v1[1]*v2[ , 2] - v1[2]*v2[ , 1])^2) / (v1[1]^2 + v1[2]^2 + v1[3]^2) <= radius^2), # Cell must be close enough to the cylinder line
+                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
+                               spe[["Cell.Type"]])
+
+
+  # Update current meta data
+  if (is.null(ring_properties$cluster_type)) ring_properties <- append(list(cluster_type = "ring"), ring_properties)
+  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- ring_properties
+
+  return(spe)
+}
+
+simulate_double_rings3D <- function(spe,
+                                    dr_properties_list,
+                                    plot_image = TRUE,
+                                    plot_cell_types = NULL,
+                                    plot_colours = NULL) {
+
+  # Check shape variable of dr_properties_list
+  shapes <- sapply(dr_properties_list, function(x) {return(x[["shape"]])})
+  n_invalid_shapes <- sum(!(shapes %in% c("sphere", "ellipsoid", "cylinder", "network")))
+  if (n_invalid_shapes > 0) {
+    stop("`dr_properties_list` contains invalid shape parameters or no shape parameters.")
+  }
+
+  for (i in seq(length(dr_properties_list))) {
+
+    shape <- shapes[[i]]
+
+    ### Sphere shape with double ring
+    if (shape == "sphere") {
+      spe <- simulate_sphere_dr(spe, dr_properties_list[[i]])
+    }
+
+    ### Ellipsoid shape with double ring
+    if (shape == "ellipsoid") {
+      spe <- simulate_ellipsoid_dr(spe, dr_properties_list[[i]])
+    }
+
+    ### Cylinder shape with double ring
+    if (shape == "cylinder") {
+      spe <- simulate_cylinder_dr(spe, dr_properties_list[[i]])
+    }
+
+    ### Network shape with double ring
+    if (shape == "network") {
+      spe <- simulate_network_dr(spe, dr_properties_list[[i]])
+    }
+  }
+
+  # Plot
+  if (plot_image) {
+    fig <- plot_cells3D(spe,
+                        plot_cell_types,
+                        plot_colours)
+    methods::show(fig)
+  }
+
+  return(spe)
+}
+
+simulate_ellipsoid_cluster <- function(spe,
+                                       cluster_properties) {
+
+  # Check input parameters
+  input_parameters <- cluster_properties
+  input_parameters[["spe"]] <- spe
+  input_parameter_check_value <- check_input_parameters(input_parameters)
+  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+
+  # Get ellipsoid properties
+  cluster_cell_types <- cluster_properties$cluster_cell_types
+  cluster_cell_proportions <- cluster_properties$cluster_cell_proportions
+  x_radius <- cluster_properties$radii[1]
+  y_radius <- cluster_properties$radii[2]
+  z_radius <- cluster_properties$radii[3]
+  centre_loc <- cluster_properties$centre_loc
+  theta <- cluster_properties$axes_rotation[1] * (pi/180) # rotation in x-axis
+  alpha <- cluster_properties$axes_rotation[2] * (pi/180) # rotation in y-axis
+  beta  <- cluster_properties$axes_rotation[3] * (pi/180) # rotation in z-axis
+
+  # Get rotation matrices for rotation in the y-z plane (T2), x-z plane (T3) and x-y plane (T4)
+  T1 <- matrix(data = c(1, 0, 0,
+                        0, cos(theta), -sin(theta),
+                        0, sin(theta), cos(theta)), nrow = 3, ncol = 3, byrow = TRUE)
+  T2 <- matrix(data = c(cos(alpha), 0, -sin(alpha),
+                        0, 1, 0,
+                        sin(alpha), 0, cos(alpha)), nrow = 3, ncol = 3, byrow = TRUE)
+  T3 <- matrix(data = c(cos(beta), -sin(beta), 0,
+                        sin(beta), cos(beta), 0,
+                        0, 0, 1), nrow = 3, ncol = 3, byrow = TRUE)
+
+  # Get translation matrix from ellipsoid centre (same as centre...)
+  T4 <- centre_loc
+
+  ## Change cell types in the ellipsoid cluster
+  # Get spatial coords from spe (rows are x, y, z, columns are each cell)
+  spe_coords <- t(SpatialExperiment::spatialCoords(spe))
+
+  # Apply transformations to spe_coords'
+  spe_coords <- solve(T1) %*% solve(T2) %*% solve(T3) %*% (spe_coords - T4)
+  x <- spe_coords[1, ]
+  y <- spe_coords[2, ]
+  z <- spe_coords[3, ]
+
+  spe[["Cell.Type"]] <- ifelse((x / x_radius)^2 +
+                                 (y / y_radius)^2 +
+                                 (z / z_radius)^2 <= 1,
+                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
+                               spe[["Cell.Type"]])
+
+  # Update current meta data
+  if (is.null(cluster_properties$cluster_type)) cluster_properties <- append(list(cluster_type = "regular"), cluster_properties)
+  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- cluster_properties
+
+  return(spe)
+}
+
+simulate_ellipsoid_dr <- function(spe,
+                                  dr_properties) {
+
+  # Check input parameters
+  input_parameters <- dr_properties
+  input_parameters[["spe"]] <- spe
+  input_parameter_check_value <- check_input_parameters(input_parameters)
+  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+
+  # Get ellipsoid double ring properties
+  cluster_cell_types <- dr_properties$cluster_cell_types
+  cluster_cell_proportions <- dr_properties$cluster_cell_proportions
+  x_radius <- dr_properties$radii[1]
+  y_radius <- dr_properties$radii[2]
+  z_radius <- dr_properties$radii[3]
+  centre_loc <- dr_properties$centre_loc
+  inner_ring_cell_types <- dr_properties$inner_ring_cell_types
+  inner_ring_cell_proportions <- dr_properties$inner_ring_cell_proportions
+  inner_ring_width <- dr_properties$inner_ring_width
+  outer_ring_cell_types <- dr_properties$outer_ring_cell_types
+  outer_ring_cell_proportions <- dr_properties$outer_ring_cell_proportions
+  outer_ring_width <- dr_properties$outer_ring_width
+  theta <- dr_properties$axes_rotation[1] * (pi/180) # rotation in x-axis
+  alpha <- dr_properties$axes_rotation[2] * (pi/180) # rotation in y-axis
+  beta  <- dr_properties$axes_rotation[3] * (pi/180) # rotation in z-axis
+
+  # Get rotation matrices for rotation in the y-z plane (T2), x-z plane (T3) and x-y plane (T4)
+  T1 <- matrix(data = c(1, 0, 0,
+                        0, cos(theta), -sin(theta),
+                        0, sin(theta), cos(theta)), nrow = 3, ncol = 3, byrow = TRUE)
+  T2 <- matrix(data = c(cos(alpha), 0, -sin(alpha),
+                        0, 1, 0,
+                        sin(alpha), 0, cos(alpha)), nrow = 3, ncol = 3, byrow = TRUE)
+  T3 <- matrix(data = c(cos(beta), -sin(beta), 0,
+                        sin(beta), cos(beta), 0,
+                        0, 0, 1), nrow = 3, ncol = 3, byrow = TRUE)
+
+  # Get translation matrix from ellipsoid centre (same as centre...)
+  T4 <- centre_loc
+
+  ## Change cell types in the ellipsoid cluster
+  # Get spatial coords from spe (rows are x, y, z, columns are each cell)
+  spe_coords <- t(SpatialExperiment::spatialCoords(spe))
+
+  # Apply transformations to spe_coords'
+  spe_coords <- solve(T1) %*% solve(T2) %*% solve(T3) %*% (spe_coords - T4)
+  x <- spe_coords[1, ]
+  y <- spe_coords[2, ]
+  z <- spe_coords[3, ]
+
+
+  # Start with cells in outer ring
+  spe[["Cell.Type"]] <- ifelse((x / (x_radius + inner_ring_width + outer_ring_width))^2 +
+                                 (y / (y_radius + inner_ring_width + outer_ring_width))^2 +
+                                 (z / (z_radius + inner_ring_width + outer_ring_width))^2 <= 1,
+                               sample(outer_ring_cell_types, size = ncol(spe), replace = TRUE, prob = outer_ring_cell_proportions),
+                               spe[["Cell.Type"]])
+
+  # Then do cells in inner ring
+  spe[["Cell.Type"]] <- ifelse((x / (x_radius + inner_ring_width))^2 +
+                                 (y / (y_radius + inner_ring_width))^2 +
+                                 (z / (z_radius + inner_ring_width))^2 <= 1,
+                               sample(inner_ring_cell_types, size = ncol(spe), replace = TRUE, prob = inner_ring_cell_proportions),
+                               spe[["Cell.Type"]])
+
+
+  # Then do cells in the cluster
+  spe[["Cell.Type"]] <- ifelse((x / x_radius)^2 +
+                                 (y / y_radius)^2 +
+                                 (z / z_radius)^2 <= 1,
+                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
+                               spe[["Cell.Type"]])
+
+  # Update current meta data
+  if (is.null(dr_properties$cluster_type)) dr_properties <- append(list(cluster_type = "double ring"), dr_properties)
+  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- dr_properties
+
+  return(spe)
+}
+
+simulate_ellipsoid_ring <- function(spe,
+                                    ring_properties) {
+
+  # Check input parameters
+  input_parameters <- ring_properties
+  input_parameters[["spe"]] <- spe
+  input_parameter_check_value <- check_input_parameters(input_parameters)
+  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+
+  # Get ellipsoid ring properties
+  cluster_cell_types <- ring_properties$cluster_cell_types
+  cluster_cell_proportions <- ring_properties$cluster_cell_proportions
+  x_radius <- ring_properties$radii[1]
+  y_radius <- ring_properties$radii[2]
+  z_radius <- ring_properties$radii[3]
+  centre_loc <- ring_properties$centre_loc
+  ring_cell_types <- ring_properties$ring_cell_types
+  ring_cell_proportions <- ring_properties$ring_cell_proportions
+  ring_width <- ring_properties$ring_width
+  theta <- ring_properties$axes_rotation[1] * (pi/180) # rotation in x-axis
+  alpha <- ring_properties$axes_rotation[2] * (pi/180) # rotation in y-axis
+  beta  <- ring_properties$axes_rotation[3] * (pi/180) # rotation in z-axis
+
+  # Get rotation matrices for rotation in the y-z plane (T2), x-z plane (T3) and x-y plane (T4)
+  T1 <- matrix(data = c(1, 0, 0,
+                        0, cos(theta), -sin(theta),
+                        0, sin(theta), cos(theta)), nrow = 3, ncol = 3, byrow = TRUE)
+  T2 <- matrix(data = c(cos(alpha), 0, -sin(alpha),
+                        0, 1, 0,
+                        sin(alpha), 0, cos(alpha)), nrow = 3, ncol = 3, byrow = TRUE)
+  T3 <- matrix(data = c(cos(beta), -sin(beta), 0,
+                        sin(beta), cos(beta), 0,
+                        0, 0, 1), nrow = 3, ncol = 3, byrow = TRUE)
+
+  # Get translation matrix from ellipsoid centre (same as centre...)
+  T4 <- centre_loc
+
+  ## Change cell types in the ellipsoid cluster
+  # Get spatial coords from spe (rows are x, y, z, columns are each cell)
+  spe_coords <- t(SpatialExperiment::spatialCoords(spe))
+
+  # Apply transformations to spe_coords'
+  spe_coords <- solve(T1) %*% solve(T2) %*% solve(T3) %*% (spe_coords - T4)
+  x <- spe_coords[1, ]
+  y <- spe_coords[2, ]
+  z <- spe_coords[3, ]
+
+  # Start with cells in ring
+  spe[["Cell.Type"]] <- ifelse((x / (x_radius + ring_width))^2 +
+                                 (y / (y_radius + ring_width))^2 +
+                                 (z / (z_radius + ring_width))^2 <= 1,
+                               sample(ring_cell_types, size = ncol(spe), replace = TRUE, prob = ring_cell_proportions),
+                               spe[["Cell.Type"]])
+
+
+  # Then do cells in the cluster
+  spe[["Cell.Type"]] <- ifelse((x / x_radius)^2 +
+                                 (y / y_radius)^2 +
+                                 (z / z_radius)^2 <= 1,
+                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
+                               spe[["Cell.Type"]])
+
+
+  # Update current meta data
+  if (is.null(ring_properties$cluster_type)) ring_properties <- append(list(cluster_type = "ring"), ring_properties)
+  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- ring_properties
+
+  return(spe)
+}
+
+simulate_mixing3D <- function(spe,
+                              cell_types,
+                              cell_proportions,
+                              plot_image = TRUE,
+                              plot_cell_types = NULL,
+                              plot_colours = NULL) {
+
+  # Check input parameters
+  input_parameters <- list("spe" = spe,
+                           "cell_types" = cell_types,
+                           "cell_proportions" = cell_proportions,
+                           "plot_image" = plot_image)
+  input_parameter_check_value <- check_input_parameters(input_parameters)
+  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+
+  # Apply mixing
+  spe[["Cell.Type"]] <- sample(cell_types, size = ncol(spe), replace = TRUE, prob = cell_proportions)
+
+  spe@metadata[["simulation"]][["background"]][["cell_types"]] <- cell_types
+  spe@metadata[["simulation"]][["background"]][["cell_proportions"]] <- cell_proportions
+
+  # Plot
+  if (plot_image) {
+    fig <- plot_cells3D(spe,
+                        plot_cell_types,
+                        plot_colours)
+    methods::show(fig)
+  }
+
+  return(spe)
+}
+
+simulate_network_cluster <- function(spe,
+                                     cluster_properties) {
+
+  # Check input parameters
+  input_parameters <- cluster_properties
+  input_parameters[["spe"]] <- spe
+  input_parameter_check_value <- check_input_parameters(input_parameters)
+  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+
+  # Get network properties
+  cluster_cell_types <- cluster_properties$cluster_cell_types
+  cluster_cell_proportions <- cluster_properties$cluster_cell_proportions
+  n_edges <- cluster_properties$n_edges
+  width <- cluster_properties$width
+  centre_loc <- cluster_properties$centre_loc
+  radius <- cluster_properties$radius
+
+  # Number of vertices is always one more than the number of edges for the MST will we make
+  n_vertices <- n_edges + 1
+
+  ## Generate n_vertices random points with coords inside a sphere with given radius and centre loc.
+  # Starting with 1000 points inside a cube should be a good enough buffer, unless the user wants more than 1000 edges...
+  # Lets stop them from inputting more than 99
+  max_edges <- 99
+  if (n_edges > max_edges) stop("Only networks with less than 100 edges can be simulated")
+  random_coords <- data.frame(x = runif(1000, centre_loc[1] - radius, centre_loc[1] + radius),
+                              y = runif(1000, centre_loc[2] - radius, centre_loc[2] + radius),
+                              z = runif(1000, centre_loc[3] - radius, centre_loc[3] + radius))
+
+  # Then subset points which are inside the sphere
+  random_coords <- random_coords[(random_coords$x - centre_loc[1])^2 +
+                                   (random_coords$y - centre_loc[2])^2 +
+                                   (random_coords$z- centre_loc[3])^2 <= radius^2, ]
+
+  ## Subset further and pick 'n_vertices' coords to represent the vertices
+  random_coords <- dplyr::sample_n(random_coords, n_vertices)
+
+  ## Get adjacency matrix from points (pairwise distance between points)
+  # Assume all points have an edge between each other
+  # Assume weight of each edge is equal to the distance between points
+  adj_mat <- -1 * apcluster::negDistMat(random_coords)
+
+  ## Use prim's algorithm to get edges (i.e. the cells connected by each edge)
+  # Input is the adjacency matrix of the graph (i.e. output from -1 * apcluster::negDistMat(df of coords))
+  prims_algorithm <- function(graph) {
+
+    # Number of vertices is number of points
+    num_vertices <- nrow(graph)
+
+    # Start with no vertices selected except first
+    selected <- rep(FALSE, num_vertices)
+    selected[1] <- TRUE
+
+    # Create tree_edge matrix. Currently zero, each row represents the two vertices the edge joins
+    tree_edges <- matrix(0,
+                         nrow = num_vertices - 1,
+                         ncol = 2)
+
+    # Iterate until we select enough edges (one less than the number of vertices for a MST)
+    num_edges <- 0
+    while (num_edges < num_vertices - 1) {
+      # Set initial temp values for weight and vertex
+      min_weight <- Inf
+      min_vertex <- -1
+
+      # Iterate through each currently selected vertex
+      for (i in seq(num_vertices)) {
+
+        # Found a currently selected vertex
+        if (selected[i] == TRUE) {
+
+          # Iterate through each unselected vertex and find the nearest one
+          for (j in seq(num_vertices)) {
+            if (!selected[j] && graph[i, j] < min_weight) {
+              min_weight <- graph[i, j]
+              min_vertex <- j
+              curr_vertex <- i
+            }
+          }
+        }
+      }
+
+      # Current edge connects the min_vertex and curr_vertex
+      tree_edges[num_edges + 1, ] <- c(min_vertex, curr_vertex)
+      selected[min_vertex] <- TRUE
+      num_edges <- num_edges + 1
+    }
+    return(tree_edges)
+  }
+
+  tree_edges <- prims_algorithm(adj_mat)
+
+  ### Determine width of cylinders so that cylinders further away are thinner
+  get_tree_depth <- function(tree_edges) {
+
+    tree_edges <- data.frame(tree_edges)
+    colnames(tree_edges) <- c("vertex1", "vertex2")
+
+    # Set the initial depth of each tree_edge to be NA.
+    tree_edges$depth <- NA
+
+    # Get vertices on the 'outskirts' of MST (leaf_vertices which have a depth of 1)
+    tree_vertices <- c(tree_edges[ , 1], tree_edges[ , 2])
+    leaf_vertices <- as.numeric(names(table(tree_vertices))[table(tree_vertices) == 1])
+
+    # Start with leaf_vertices
+    curr_vertices <- leaf_vertices
+    curr_depth <- 1
+
+    while (NA %in% tree_edges$depth) {
+
+      # New vertices will be those adjacent to the current vertices
+      new_vertices <- c()
+
+      # Check each current vertex
+      for (vertex in curr_vertices) {
+        # Start with vertex1
+        curr_edges <- which(tree_edges$vertex1 == vertex)
+        tree_edges[curr_edges, "depth"][is.na(tree_edges[curr_edges, "depth"])] <- curr_depth
+        new_vertices <- c(new_vertices, tree_edges[curr_edges, "vertex2"])
+
+        # Then vertex2
+        curr_edges <- which(tree_edges$vertex2 == vertex)
+        tree_edges[curr_edges, "depth"][is.na(tree_edges[curr_edges, "depth"])] <- curr_depth
+        new_vertices <- c(new_vertices, tree_edges[curr_edges, "vertex1"])
+
+        # Only keep unique vertices
+        new_vertices <- unique(new_vertices)
+      }
+
+      curr_depth <- curr_depth + 1
+      curr_vertices <- new_vertices
+    }
+
+    return(tree_edges)
+  }
+
+  tree_edges <- get_tree_depth(tree_edges)
+
+  ## Get cluster properties using edge data
+  network_cluster_properties <- list()
+  max_depth <- max(tree_edges[["depth"]])
+
+  for (i in seq(n_edges)) {
+    start_loc <- as.numeric(random_coords[tree_edges[i, "vertex1"], ])
+    end_loc <- as.numeric(random_coords[tree_edges[i, "vertex2"], ])
+    curr_width <- (1 - 0.10 * (max_depth - tree_edges[i, "depth"])) * width # 10% decrease with each depth
+
+    # Very unlikely case when width is negative, just ignore these cylinders
+    if (curr_width < 0) curr_width <- 0
+
+    network_cluster_properties[[i]] <- list(shape = "cylinder",
+                                            cluster_cell_types = cluster_cell_types,
+                                            cluster_cell_proportions = cluster_cell_proportions,
+                                            radius = curr_width,
+                                            start_loc = start_loc,
+                                            end_loc = end_loc)
+  }
+
+  network_spe <- simulate_clusters3D(spe,
+                                     cluster_properties = network_cluster_properties,
+                                     plot_image = F)
+
+  # Update current meta data
+  metadata <- spe@metadata
+  if (is.null(cluster_properties$cluster_type)) cluster_properties <- append(list(cluster_type = "regular"), cluster_properties)
+  cluster_properties[["cylinders"]] <- network_cluster_properties # Include metadata of cylinders used to make up network
+  metadata[["simulation"]][[paste("cluster", length(metadata[["simulation"]]), sep = "_")]] <- cluster_properties
+
+  network_spe@metadata <- metadata
+
+  return(network_spe)
+}
+
+simulate_network_dr <- function(spe,
+                                dr_properties) {
+
+  # Check input parameters
+  input_parameters <- dr_properties
+  input_parameters[["spe"]] <- spe
+  input_parameter_check_value <- check_input_parameters(input_parameters)
+  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+
+  # Get network double ring properties
+  cluster_cell_types <- dr_properties$cluster_cell_types
+  cluster_cell_proportions <- dr_properties$cluster_cell_proportions
+  n_edges <- dr_properties$n_edges
+  width <- dr_properties$width
+  centre_loc <- dr_properties$centre_loc
+  radius <- dr_properties$radius
+  inner_ring_cell_types <- dr_properties$inner_ring_cell_types
+  inner_ring_cell_proportions <- dr_properties$inner_ring_cell_proportions
+  inner_ring_width <- dr_properties$inner_ring_width
+  outer_ring_cell_types <- dr_properties$outer_ring_cell_types
+  outer_ring_cell_proportions <- dr_properties$outer_ring_cell_proportions
+  outer_ring_width <- dr_properties$outer_ring_width
+
+  # Number of vertices is always one more than the number of edges for the MST will we make
+  n_vertices <- n_edges + 1
+
+  ## Generate n_vertices random points with coords inside a sphere with given radius and centre loc.
+  # Starting with 1000 points inside a cube should be a good enough buffer, unless the user wants more than 1000 edges...
+  # Let's stop them from inputting more than 99
+  max_edges <- 99
+  if (n_edges > max_edges) stop("Only networks with less than 100 edges can be simulated.")
+  random_coords <- data.frame(x = runif(1000, centre_loc[1] - radius, centre_loc[1] + radius),
+                              y = runif(1000, centre_loc[2] - radius, centre_loc[2] + radius),
+                              z = runif(1000, centre_loc[3] - radius, centre_loc[3] + radius))
+
+  # Then subset points which are inside the sphere
+  random_coords <- random_coords[(random_coords$x - centre_loc[1])^2 +
+                                   (random_coords$y - centre_loc[2])^2 +
+                                   (random_coords$z- centre_loc[3])^2 <= radius^2, ]
+
+  ## Subset further and pick 'n_vertices' coords to represent the vertices
+  random_coords <- dplyr::sample_n(random_coords, n_vertices)
+
+  ## Get adjacency matrix from points (pairwise distance between points)
+  # Assume all points have an edge between each other
+  # Assume weight of each edge is equal to the distance between points
+  adj_mat <- -1 * apcluster::negDistMat(random_coords)
+
+  ## Use prim's algorithm to get edges (i.e. the cells connected by each edge)
+  # Input is the adjacency matrix of the graph (i.e. output from -1 * apcluster::negDistMat(df of coords))
+  prims_algorithm <- function(graph) {
+
+    # Number of vertices is number of points
+    num_vertices <- nrow(graph)
+
+    # Start with no vertices selected except first
+    selected <- rep(FALSE, num_vertices)
+    selected[1] <- TRUE
+
+    # Create tree_edge matrix. Currently zero, each row represents the two vertices the edge joins
+    tree_edges <- matrix(0,
+                         nrow = num_vertices - 1,
+                         ncol = 2)
+
+    # Iterate until we select enough edges (one less than the number of vertices for a MST)
+    num_edges <- 0
+    while (num_edges < num_vertices - 1) {
+      # Set initial temp values for weight and vertex
+      min_weight <- Inf
+      min_vertex <- -1
+
+      # Iterate through each currently selected vertex
+      for (i in seq(num_vertices)) {
+
+        # Found a currently selected vertex
+        if (selected[i] == TRUE) {
+
+          # Iterate through each unselected vertex and find the nearest one
+          for (j in seq(num_vertices)) {
+            if (!selected[j] && graph[i, j] < min_weight) {
+              min_weight <- graph[i, j]
+              min_vertex <- j
+              curr_vertex <- i
+            }
+          }
+        }
+      }
+
+      # Current edge connects the min_vertex and curr_vertex
+      tree_edges[num_edges + 1, ] <- c(min_vertex, curr_vertex)
+      selected[min_vertex] <- TRUE
+      num_edges <- num_edges + 1
+    }
+    return(tree_edges)
+  }
+
+  tree_edges <- prims_algorithm(adj_mat)
+
+  ### Determine width of cylinders so that cylinders further away are thinner
+  get_tree_depth <- function(tree_edges) {
+
+    tree_edges <- data.frame(tree_edges)
+    colnames(tree_edges) <- c("vertex1", "vertex2")
+
+    # Set the initial depth of each tree_edge to be NA.
+    tree_edges$depth <- NA
+
+    # Get vertices on the 'outskirts' of MST (leaf_vertices which have a depth of 1)
+    tree_vertices <- c(tree_edges[ , 1], tree_edges[ , 2])
+    leaf_vertices <- as.numeric(names(table(tree_vertices))[table(tree_vertices) == 1])
+
+    # Start with leaf_vertices
+    curr_vertices <- leaf_vertices
+    curr_depth <- 1
+
+    while (NA %in% tree_edges$depth) {
+
+      # New vertices will be those adjacent to the current vertices
+      new_vertices <- c()
+
+      # Check each current vertex
+      for (vertex in curr_vertices) {
+        # Start with vertex1
+        curr_edges <- which(tree_edges$vertex1 == vertex)
+        tree_edges[curr_edges, "depth"][is.na(tree_edges[curr_edges, "depth"])] <- curr_depth
+        new_vertices <- c(new_vertices, tree_edges[curr_edges, "vertex2"])
+
+        # Then vertex2
+        curr_edges <- which(tree_edges$vertex2 == vertex)
+        tree_edges[curr_edges, "depth"][is.na(tree_edges[curr_edges, "depth"])] <- curr_depth
+        new_vertices <- c(new_vertices, tree_edges[curr_edges, "vertex1"])
+
+        # Only keep unique vertices
+        new_vertices <- unique(new_vertices)
+      }
+
+      curr_depth <- curr_depth + 1
+      curr_vertices <- new_vertices
+    }
+
+    return(tree_edges)
+  }
+
+  tree_edges <- get_tree_depth(tree_edges)
+
+  ## Get cluster properties using edge data
+  network_dr_properties <- list()
+  max_depth <- max(tree_edges[["depth"]])
+
+  for (i in seq(n_edges)) {
+    start_loc <- as.numeric(random_coords[tree_edges[i, "vertex1"], ])
+    end_loc <- as.numeric(random_coords[tree_edges[i, "vertex2"], ])
+    curr_width <- (1 - 0.10 * (max_depth - tree_edges[i, "depth"])) * width # 10% decrease with each depth
+
+    # Very unlikely case when width is negative, just ignore these cylinders
+    if (width < 0) {
+      width <- 0
+    }
+
+    network_dr_properties[[i]] <- list(shape = "cylinder",
+                                       cluster_cell_types = cluster_cell_types,
+                                       cluster_cell_proportions = cluster_cell_proportions,
+                                       radius = curr_width,
+                                       start_loc = start_loc,
+                                       end_loc = end_loc,
+                                       inner_ring_cell_types = inner_ring_cell_types,
+                                       inner_ring_cell_proportions = inner_ring_cell_proportions,
+                                       inner_ring_width = inner_ring_width,
+                                       outer_ring_cell_types = outer_ring_cell_types,
+                                       outer_ring_cell_proportions = outer_ring_cell_proportions,
+                                       outer_ring_width = outer_ring_width)
+  }
+
+  network_spe <- simulate_double_rings3D(spe,
+                                         dr_properties = network_dr_properties,
+                                         plot_image = F)
+
+  # Update current meta data
+  metadata <- spe@metadata
+  if (is.null(dr_properties$cluster_type)) dr_properties <- append(list(cluster_type = "double ring"), dr_properties)
+  dr_properties[["cylinders"]] <- network_dr_properties # Include metadata of cylinders used to make up network
+  metadata[["simulation"]][[paste("cluster", length(metadata[["simulation"]]), sep = "_")]] <- dr_properties
+
+  network_spe@metadata <- metadata
+
+  return(network_spe)
+}
+
+simulate_network_ring <- function(spe,
+                                  ring_properties) {
+
+  # Check input parameters
+  input_parameters <- ring_properties
+  input_parameters[["spe"]] <- spe
+  input_parameter_check_value <- check_input_parameters(input_parameters)
+  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+
+  # Get network ring properties
+  cluster_cell_types <- ring_properties$cluster_cell_types
+  cluster_cell_proportions <- ring_properties$cluster_cell_proportions
+  n_edges <- ring_properties$n_edges
+  width <- ring_properties$width
+  centre_loc <- ring_properties$centre_loc
+  radius <- ring_properties$radius
+  ring_cell_types <- ring_properties$ring_cell_types
+  ring_cell_proportions <- ring_properties$ring_cell_proportions
+  ring_width <- ring_properties$ring_width
+
+  # Number of vertices is always one more than the number of edges for the MST will we make
+  n_vertices <- n_edges + 1
+
+  ## Generate n_vertices random points with coords inside a sphere with given radius and centre loc.
+  # Starting with 1000 points inside a cube should be a good enough buffer, unless the user wants more than 1000 edges...
+  # Lets stop them from inputting more than 99
+  max_edges <- 99
+  if (n_edges > max_edges) stop("Only networks with less than 100 edges can be simulated")
+  random_coords <- data.frame(x = runif(1000, centre_loc[1] - radius, centre_loc[1] + radius),
+                              y = runif(1000, centre_loc[2] - radius, centre_loc[2] + radius),
+                              z = runif(1000, centre_loc[3] - radius, centre_loc[3] + radius))
+
+  # Then subset points which are inside the sphere
+  random_coords <- random_coords[(random_coords$x - centre_loc[1])^2 +
+                                   (random_coords$y - centre_loc[2])^2 +
+                                   (random_coords$z- centre_loc[3])^2 <= radius^2, ]
+
+  ## Subset further and pick 'n_vertices' coords to represent the vertices
+  random_coords <- dplyr::sample_n(random_coords, n_vertices)
+
+  ## Get adjacency matrix from points (pairwise distance between points)
+  # Assume all points have an edge between each other
+  # Assume weight of each edge is equal to the distance between points
+  adj_mat <- -1 * apcluster::negDistMat(random_coords)
+
+  ## Use prim's algorithm to get edges (i.e. the cells connected by each edge)
+  # Input is the adjacency matrix of the graph (i.e. output from -1 * apcluster::negDistMat(df of coords))
+  prims_algorithm <- function(graph) {
+
+    # Number of vertices is number of points
+    num_vertices <- nrow(graph)
+
+    # Start with no vertices selected except first
+    selected <- rep(FALSE, num_vertices)
+    selected[1] <- TRUE
+
+    # Create tree_edge matrix. Currently zero, each row represents the two vertices the edge joins
+    tree_edges <- matrix(0,
+                         nrow = num_vertices - 1,
+                         ncol = 2)
+
+    # Iterate until we select enough edges (one less than the number of vertices for a MST)
+    num_edges <- 0
+    while (num_edges < num_vertices - 1) {
+      # Set initial temp values for weight and vertex
+      min_weight <- Inf
+      min_vertex <- -1
+
+      # Iterate through each currently selected vertex
+      for (i in seq(num_vertices)) {
+
+        # Found a currently selected vertex
+        if (selected[i] == TRUE) {
+
+          # Iterate through each unselected vertex and find the nearest one
+          for (j in seq(num_vertices)) {
+            if (!selected[j] && graph[i, j] < min_weight) {
+              min_weight <- graph[i, j]
+              min_vertex <- j
+              curr_vertex <- i
+            }
+          }
+        }
+      }
+
+      # Current edge connects the min_vertex and curr_vertex
+      tree_edges[num_edges + 1, ] <- c(min_vertex, curr_vertex)
+      selected[min_vertex] <- TRUE
+      num_edges <- num_edges + 1
+    }
+    return(tree_edges)
+  }
+
+  tree_edges <- prims_algorithm(adj_mat)
+
+  ### Determine width of cylinders so that cylinders further away are thinner
+  get_tree_depth <- function(tree_edges) {
+
+    tree_edges <- data.frame(tree_edges)
+    colnames(tree_edges) <- c("vertex1", "vertex2")
+
+    # Set the initial depth of each tree_edge to be NA.
+    tree_edges$depth <- NA
+
+    # Get vertices on the 'outskirts' of MST (leaf_vertices which have a depth of 1)
+    tree_vertices <- c(tree_edges[ , 1], tree_edges[ , 2])
+    leaf_vertices <- as.numeric(names(table(tree_vertices))[table(tree_vertices) == 1])
+
+    # Start with leaf_vertices
+    curr_vertices <- leaf_vertices
+    curr_depth <- 1
+
+    while (NA %in% tree_edges$depth) {
+
+      # New vertices will be those adjacent to the current vertices
+      new_vertices <- c()
+
+      # Check each current vertex
+      for (vertex in curr_vertices) {
+        # Start with vertex1
+        curr_edges <- which(tree_edges$vertex1 == vertex)
+        tree_edges[curr_edges, "depth"][is.na(tree_edges[curr_edges, "depth"])] <- curr_depth
+        new_vertices <- c(new_vertices, tree_edges[curr_edges, "vertex2"])
+
+        # Then vertex2
+        curr_edges <- which(tree_edges$vertex2 == vertex)
+        tree_edges[curr_edges, "depth"][is.na(tree_edges[curr_edges, "depth"])] <- curr_depth
+        new_vertices <- c(new_vertices, tree_edges[curr_edges, "vertex1"])
+
+        # Only keep unique vertices
+        new_vertices <- unique(new_vertices)
+      }
+
+      curr_depth <- curr_depth + 1
+      curr_vertices <- new_vertices
+    }
+
+    return(tree_edges)
+  }
+
+  tree_edges <- get_tree_depth(tree_edges)
+
+  ## Get cluster properties using edge data
+  network_ring_properties <- list()
+  max_depth <- max(tree_edges[["depth"]])
+
+  for (i in seq(n_edges)) {
+    start_loc <- as.numeric(random_coords[tree_edges[i, "vertex1"], ])
+    end_loc <- as.numeric(random_coords[tree_edges[i, "vertex2"], ])
+    curr_width <- (1 - 0.10 * (max_depth - tree_edges[i, "depth"])) * width # 10% decrease with each depth
+
+    # Very unlikely case when width is negative, just ignore these cylinders
+    if (width < 0) {
+      width <- 0
+    }
+
+    network_ring_properties[[i]] <- list(shape = "cylinder",
+                                         cluster_cell_types = cluster_cell_types,
+                                         cluster_cell_proportions = cluster_cell_proportions,
+                                         radius = curr_width,
+                                         start_loc = start_loc,
+                                         end_loc = end_loc,
+                                         ring_cell_types = ring_cell_types,
+                                         ring_cell_proportions = ring_cell_proportions,
+                                         ring_width = ring_width)
+  }
+
+  network_spe <- simulate_rings3D(spe,
+                                  ring_properties = network_ring_properties,
+                                  plot_image = F)
+
+  # Update current meta data
+  metadata <- spe@metadata
+  if (is.null(ring_properties$cluster_type)) ring_properties <- append(list(cluster_type = "ring"), ring_properties)
+  ring_properties[["cylinders"]] <- network_ring_properties # Include metadata of cylinders used to make up network
+  metadata[["simulation"]][[paste("cluster", length(metadata[["simulation"]]), sep = "_")]] <- ring_properties
+
+  network_spe@metadata <- metadata
+
+  return(network_spe)
+}
+
+simulate_ordered_background_cells3D <- function(n_cells,
+                                                length,
+                                                width,
+                                                height,
+                                                jitter_proportion = 0.25,
+                                                background_cell_type = "Others",
+                                                plot_image = TRUE) {
+
+  # Check input parameters
+  input_parameters <- list("n_cells" = n_cells,
+                           "length" = length,
+                           "width" = width,
+                           "height" = height,
+                           "jitter_proportion" = jitter_proportion,
+                           "background_cell_type" = background_cell_type,
+                           "plot_image" = plot_image)
+  input_parameter_check_value <- check_input_parameters(input_parameters)
+  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+
+  # Obtain distance between each point using MAGIC formula
+  d_cells <- ((sqrt(2) * length * width * height)/n_cells)^(1/3)
+
+  # Get distance between rows, columns and layers using 'd_cells'
+  d_rows <- d_cells
+  d_cols <- (sqrt(3) / 2) * d_cells
+  d_lays <- (sqrt(6) / 3) * d_cells
+
+  # Get number of rows, columns and layers
+  n_rows <- round(length / d_rows)
+  n_cols <- round(width / d_cols)
+  n_lays <- round(height / d_lays)
+
+  # Step 0. Assume points are on a 3D rectangular grid
+  rows <- rep(seq(n_rows), n_cols * n_lays) * d_rows
+  cols <- rep(rep(seq(n_cols), each = n_rows), n_lays) * d_cols
+  lays <- rep(seq(n_lays), each = n_rows * n_cols) * d_lays
+
+  # Step 1. For every odd sheet, every even row shifts by d_cells/2 right
+  if (n_cols %% 2 == 0) {
+    shift <- rep(c(rep(0, n_rows), rep(d_cells/2, n_rows)), n_cols/2)
+  }
+  else {
+    shift <- c(rep(c(rep(0, n_rows), rep(d_cells/2, n_rows)), n_cols/2), rep(0, n_rows))
+  }
+  rows <- rows + c(shift, rep(0, n_rows * n_cols)) # Shift each even row by d_cells/2 right
+
+  # Step 2. For every even sheet, odd rows shift d_cells/2 right, all rows shift d_cells/(2*sqrt(3)) up
+  if (n_cols %% 2 == 0) {
+    shift <- rep(c(rep(d_cells/2, n_rows), rep(0, n_rows)), n_cols/2)
+  }
+  else {
+    shift <- c(rep(c(rep(d_cells/2, n_rows), rep(0, n_rows)), n_cols/2), rep(d_cells/2, n_rows))
+  }
+  rows <- rows + c(rep(0, n_rows * n_cols), shift) # Shift each odd row by d_cells/2 right
+  cols <- cols + rep(c(0, d_cells/(2 * sqrt(3))), each = n_rows * n_cols) # Shift all rows by d_cells/(2*sqrt(3)) up
+
+  # Get total number of cells (should be roughly equal to n_cells)
+  n_total <- n_rows * n_cols * n_lays
+
+  # Add randomness to the location of the cells
+  jitter <- jitter_proportion * d_cells # Jitter is proportional to distance between points in hexagonal grid
+  jitter_row <- runif(n_total, -jitter, jitter)
+  jitter_col <- runif(n_total, -jitter, jitter)
+  jitter_lay <- runif(n_total, -jitter, jitter)
+
+  rows <- rows + jitter_row
+  cols <- cols + jitter_col
+  lays <- lays + jitter_lay
+
+  # Put data into data frame
+  df <- data.frame("Cell.X.Position" = rows,
+                   "Cell.Y.Position" = cols,
+                   "Cell.Z.Position" = lays,
+                   "Cell.Type" = background_cell_type)
+  df$Cell.ID <- paste("Cell", seq(nrow(df)), sep = "_")
+
+  # Get metadata
+  background_metadata <- list("background_type" = "normal",
+                              "n_cells" = n_cells,
+                              "length" = length,
+                              "width" = width,
+                              "height" = height,
+                              "jitter_proportion" = jitter_proportion,
+                              "cell_types" = background_cell_type,
+                              "cell_proportions" = 1)
+  simulation_metadata <- list(background = background_metadata)
+
+  ## Convert data frame to spe object
+  spe <- SpatialExperiment::SpatialExperiment(
+    assay = matrix(data = NA, nrow = 0, ncol = nrow(df)),
+    colData = df,
+    spatialCoordsNames = c("Cell.X.Position", "Cell.Y.Position", "Cell.Z.Position"),
+    metadata = list(simulation = simulation_metadata))
+
+  # Plot
+  if (plot_image) {
+    fig <- plot_cells3D(spe,
+                        background_cell_type,
+                        "lightgray")
+    methods::show(fig)
+  }
+
+  return(spe)
+}
+
+simulate_random_background_cells3D <- function(n_cells,
+                                               length,
+                                               width,
+                                               height,
+                                               minimum_distance_between_cells,
+                                               background_cell_type = "Others",
+                                               plot_image = TRUE) {
+
+  # Check input parameters
+  input_parameters <- list("n_cells" = n_cells,
+                           "length" = length,
+                           "width" = width,
+                           "height" = height,
+                           "minimum_distance_between_cells" = minimum_distance_between_cells,
+                           "background_cell_type" = background_cell_type,
+                           "plot_image" = plot_image)
+  input_parameter_check_value <- check_input_parameters(input_parameters)
+  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+
+  # Need to over-sample as cells which are too close will be removed later
+  n_cells_inflated <- n_cells * 2
+
+  spatial_df <- data.frame("Cell.X.Position" = runif(n_cells_inflated, 0, length),
+                           "Cell.Y.Position" = runif(n_cells_inflated, 0, width),
+                           "Cell.Z.Position" = runif(n_cells_inflated, 0, height))
+
+  # Add integer rownames to data frame - each cell is labelled by an integer
+  rownames(spatial_df) <- seq(nrow(spatial_df))
+
+  ### Check if all other cells are to close to the current cell
+  # Use frNN function: for each point, get all points within min_d of it
+  spatial_df_distances <- dbscan::frNN(spatial_df,
+                                       eps = minimum_distance_between_cells,
+                                       query = NULL,
+                                       sort = FALSE)
+
+  # For each cell, get all other cells which were within 'minimum_distance_between_cells'
+  spatial_df_distances_ids <- spatial_df_distances$id
+
+  # Filter out zero length cells
+  spatial_df_distances_ids <- Filter(function(x) length(x) != 0, spatial_df_distances_ids)
+
+  # Get integer labels for the remaining cells
+  spatial_df_distances_ids_names <- as.integer(names(spatial_df_distances_ids))
+
+  # Determine which cells should be chosen from spatial_df
+  cells_chosen <- rep(T, nrow(spatial_df))
+  for (i in seq_len(length(spatial_df_distances_ids))) {
+    cells_too_close <- spatial_df_distances_ids[[i]]
+
+    if (cells_chosen[spatial_df_distances_ids_names[i]]) cells_chosen[cells_too_close] <- F
+  }
+
+  spatial_df <- spatial_df[cells_chosen, ]
+
+  # If number of cells remaining is still higher than n_cells, randomly subset n_cells
+  if (nrow(spatial_df) > n_cells) {
+    spatial_df <- dplyr::sample_n(spatial_df, n_cells)
+  }
+  else {
+    warning("The number of cells in your object could not reach the desired number of cells, consider lowering the number of cells, the minimum distance between cells, or increasing length, width or height.")
+  }
+
+  # Add Cell.Type and Cell.ID
+  spatial_df$Cell.Type <- background_cell_type
+  spatial_df$Cell.ID <- paste("Cell", seq(nrow(spatial_df)), sep = "_")
+
+  # Get metadata
+  background_metadata <- list("background_type" = "random",
+                              "n_cells" = n_cells,
+                              "length" = length,
+                              "width" = width,
+                              "height" = height,
+                              "minimum_distance_between_cells" = minimum_distance_between_cells,
+                              "cell_types" = background_cell_type,
+                              "cell_proportions" = 1)
+  simulation_metadata <- list(background = background_metadata)
+
+  ## Convert data frame to spe object
+  spe <- SpatialExperiment::SpatialExperiment(
+    assay = matrix(data = NA, nrow = 0, ncol = nrow(spatial_df)),
+    colData = spatial_df,
+    spatialCoordsNames = c("Cell.X.Position", "Cell.Y.Position", "Cell.Z.Position"),
+    metadata = list(simulation = simulation_metadata))
+
+  # Plot
+  if (plot_image) {
+    fig <- plot_cells3D(spe,
+                        background_cell_type,
+                        "lightgray")
+    methods::show(fig)
+  }
+
+  return(spe)
+}
+
+simulate_rings3D <- function(spe,
+                             ring_properties_list,
+                             plot_image = TRUE,
+                             plot_cell_types = NULL,
+                             plot_colours = NULL) {
+
+  # Check shape variable of ring_properties_list
+  shapes <- sapply(ring_properties_list, function(x) {return(x[["shape"]])})
+  n_invalid_shapes <- sum(!(shapes %in% c("sphere", "ellipsoid", "cylinder", "network")))
+  if (n_invalid_shapes > 0) {
+    stop("`ring_properties_list` contains invalid shape parameters or no shape parameters.")
+  }
+
+  for (i in seq(length(ring_properties_list))) {
+
+    shape <- shapes[[i]]
+
+    ### Sphere shape with ring
+    if (shape == "sphere") {
+      spe <- simulate_sphere_ring(spe, ring_properties_list[[i]])
+    }
+
+    ### Ellipsoid shape with ring
+    else if (shape == "ellipsoid") {
+      spe <- simulate_ellipsoid_ring(spe, ring_properties_list[[i]])
+    }
+
+    ### Cylinder shape with ring
+    else if (shape == "cylinder") {
+      spe <- simulate_cylinder_ring(spe, ring_properties_list[[i]])
+    }
+
+    ### Network shape with ring
+    else if (shape == "network") {
+      spe <- simulate_network_ring(spe, ring_properties_list[[i]])
+    }
+  }
+
+  # Plot
+  if (plot_image) {
+    fig <- plot_cells3D(spe,
+                        plot_cell_types,
+                        plot_colours)
+    methods::show(fig)
+  }
+
+  return(spe)
+}
+
+simulate_spe_metadata3D <- function(spe_metadata,
+                                    plot_image = TRUE,
+                                    plot_cell_types = NULL,
+                                    plot_colours = NULL) {
+
+  # First element should contain background metadata
+  bg_metadata <- spe_metadata[[1]]
+  if (!(is.character(bg_metadata$background_type) && length(bg_metadata$background_type) == 1)) {
+    stop("background_type parameter found in the metadata background list is not a character.")
+  }
+
+  if (bg_metadata$background_type == "random") {
+    spe <- simulate_random_background_cells3D(bg_metadata$n_cells,
+                                              bg_metadata$length,
+                                              bg_metadata$width,
+                                              bg_metadata$height,
+                                              bg_metadata$minimum_distance_between_cells,
+                                              plot_image = F)
+  }
+  else if (bg_metadata$background_type == "ordered") {
+    spe <- simulate_ordered_background_cells3D(bg_metadata$n_cells,
+                                               bg_metadata$length,
+                                               bg_metadata$width,
+                                               bg_metadata$height,
+                                               bg_metadata$jitter_proportion,
+                                               plot_image = F)
+  }
+  else {
+    stop("background_type parameter found in the first list must be 'random' or 'ordered'.")
+  }
+  # Apply background mixing
+  spe <- simulate_mixing3D(spe,
+                           bg_metadata$cell_types,
+                           bg_metadata$cell_proportions,
+                           plot_image = F)
+
+  ### If there is only background metadata, we are done
+  if (length(spe_metadata) == 1) {
+
+    # Plot
+    if (plot_image) {
+      fig <- plot_cells3D(spe,
+                          plot_cell_types,
+                          plot_colours)
+      methods::show(fig)
+    }
+
+    return(spe)
+  }
+
+  ### All other elements should help to simulate clusters
+  for (i in 2:length(spe_metadata)) {
+    cluster_metadata <- spe_metadata[[i]]
+
+    if (!(is.character(cluster_metadata$cluster_type) && length(cluster_metadata$cluster_type) == 1)) {
+      stop(paste("cluster_type parameter found in the metadata cluster list", i,"is not a character."))
+    }
+
+    if (cluster_metadata$cluster_type == "regular") {
+      spe <- simulate_clusters3D(spe, list(cluster_metadata), plot_image = F)
+    }
+    else if (cluster_metadata$cluster_type == "ring") {
+      spe <- simulate_rings3D(spe, list(cluster_metadata), plot_image = F)
+    }
+    else if (cluster_metadata$cluster_type == "double ring") {
+      spe <- simulate_double_rings3D(spe, list(cluster_metadata), plot_image = F)
+    }
+    else {
+      stop("cluster_type parameter must be either 'regular', 'ring' or 'double ring'.")
+    }
+  }
+
+  # Plot
+  if (plot_image) {
+    fig <- plot_cells3D(spe,
+                        plot_cell_types,
+                        plot_colours)
+    methods::show(fig)
+  }
+
+  return(spe)
+}
+
+simulate_sphere_cluster <- function(spe,
+                                    cluster_properties) {
+
+  # Check input parameters
+  input_parameters <- cluster_properties
+  input_parameters[["spe"]] <- spe
+  input_parameter_check_value <- check_input_parameters(input_parameters)
+  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+
+  # Get sphere properties
+  cluster_cell_types <- cluster_properties$cluster_cell_types
+  cluster_cell_proportions <- cluster_properties$cluster_cell_proportions
+  radius <- cluster_properties$radius
+  centre_loc <- cluster_properties$centre_loc
+
+  # Change cell types in the sphere cluster
+  spe_coords <- data.frame(SpatialExperiment::spatialCoords(spe))
+
+  spe[["Cell.Type"]] <- ifelse((spe_coords$Cell.X.Position - centre_loc[1])^2 +
+                                 (spe_coords$Cell.Y.Position - centre_loc[2])^2 +
+                                 (spe_coords$Cell.Z.Position - centre_loc[3])^2 <= radius^2,
+                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
+                               spe[["Cell.Type"]])
+
+  # Update current meta data
+  if (is.null(cluster_properties$cluster_type)) cluster_properties <- append(list(cluster_type = "regular"), cluster_properties)
+  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- cluster_properties
+
+  return(spe)
+}
+
+simulate_sphere_dr <- function(spe,
+                               dr_properties) {
+
+  # Check input parameters
+  input_parameters <- dr_properties
+  input_parameters[["spe"]] <- spe
+  input_parameter_check_value <- check_input_parameters(input_parameters)
+  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+
+  # Get sphere double ring properties
+  cluster_cell_types <- dr_properties$cluster_cell_types
+  cluster_cell_proportions <- dr_properties$cluster_cell_proportions
+  radius <- dr_properties$radius
+  centre_loc <- dr_properties$centre_loc
+  inner_ring_cell_types <- dr_properties$inner_ring_cell_types
+  inner_ring_cell_proportions <- dr_properties$inner_ring_cell_proportions
+  inner_ring_width <- dr_properties$inner_ring_width
+  outer_ring_cell_types <- dr_properties$outer_ring_cell_types
+  outer_ring_cell_proportions <- dr_properties$outer_ring_cell_proportions
+  outer_ring_width <- dr_properties$outer_ring_width
+
+  ## Change cell types in the sphere ringed cluster
+  spe_coords <- data.frame(SpatialExperiment::spatialCoords(spe))
+
+  # Start with cells in outer ring
+  spe[["Cell.Type"]] <- ifelse((spe_coords$Cell.X.Position - centre_loc[1])^2 +
+                                 (spe_coords$Cell.Y.Position - centre_loc[2])^2 +
+                                 (spe_coords$Cell.Z.Position - centre_loc[3])^2 <= (radius + inner_ring_width + outer_ring_width)^2,
+                               sample(outer_ring_cell_types, size = ncol(spe), replace = TRUE, prob = outer_ring_cell_proportions),
+                               spe[["Cell.Type"]])
+
+  # Then do cells in inner ring
+  spe[["Cell.Type"]] <- ifelse((spe_coords$Cell.X.Position - centre_loc[1])^2 +
+                                 (spe_coords$Cell.Y.Position - centre_loc[2])^2 +
+                                 (spe_coords$Cell.Z.Position - centre_loc[3])^2 <= (radius + inner_ring_width)^2,
+                               sample(inner_ring_cell_types, size = ncol(spe), replace = TRUE, prob = inner_ring_cell_proportions),
+                               spe[["Cell.Type"]])
+
+  # Then do cells in the cluster
+  spe[["Cell.Type"]] <- ifelse((spe_coords$Cell.X.Position - centre_loc[1])^2 +
+                                 (spe_coords$Cell.Y.Position - centre_loc[2])^2 +
+                                 (spe_coords$Cell.Z.Position - centre_loc[3])^2 <= radius^2,
+                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
+                               spe[["Cell.Type"]])
+
+  # Update current meta data
+  if (is.null(dr_properties$cluster_type)) dr_properties <- append(list(cluster_type = "double ring"), dr_properties)
+  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- dr_properties
+
+  return(spe)
+}
+
+simulate_sphere_ring <- function(spe,
+                                 ring_properties) {
+
+  # Check input parameters
+  input_parameters <- ring_properties
+  input_parameters[["spe"]] <- spe
+  input_parameter_check_value <- check_input_parameters(input_parameters)
+  if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+
+  # Get sphere ring properties
+  cluster_cell_types <- ring_properties$cluster_cell_types
+  cluster_cell_proportions <- ring_properties$cluster_cell_proportions
+  radius <- ring_properties$radius
+  centre_loc <- ring_properties$centre_loc
+  ring_cell_types <- ring_properties$ring_cell_types
+  ring_cell_proportions <- ring_properties$ring_cell_proportions
+  ring_width <- ring_properties$ring_width
+
+  ## Change cell types in the sphere ringed cluster
+  spe_coords <- data.frame(SpatialExperiment::spatialCoords(spe))
+
+  # Start with cells in ring
+  spe[["Cell.Type"]] <- ifelse((spe_coords$Cell.X.Position - centre_loc[1])^2 +
+                                 (spe_coords$Cell.Y.Position - centre_loc[2])^2 +
+                                 (spe_coords$Cell.Z.Position - centre_loc[3])^2 <= (radius + ring_width)^2,
+                               sample(ring_cell_types, size = ncol(spe), replace = TRUE, prob = ring_cell_proportions),
+                               spe[["Cell.Type"]])
+
+  # Then do cells in the cluster
+  spe[["Cell.Type"]] <- ifelse((spe_coords$Cell.X.Position - centre_loc[1])^2 +
+                                 (spe_coords$Cell.Y.Position - centre_loc[2])^2 +
+                                 (spe_coords$Cell.Z.Position - centre_loc[3])^2 <= radius^2,
+                               sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
+                               spe[["Cell.Type"]])
+
+  # Update current meta data
+  if (is.null(ring_properties$cluster_type)) ring_properties <- append(list(cluster_type = "ring"), ring_properties)
+  spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- ring_properties
+
+  return(spe)
+}
+
 spe_metadata_background_template <- function(background_type,
                                              original_spe_metadata = NULL) {
 
@@ -2908,6 +2882,7 @@ spe_metadata_background_template <- function(background_type,
   # Else, just return the background_metadata
   return(background_metadata)
 }
+
 spe_metadata_cluster_template <- function(cluster_type,
                                           shape,
                                           original_spe_metadata = NULL) {
