@@ -106,7 +106,9 @@ simulate_rings3D <- function(spe,
                              plot_colours = NULL) {
 
   # Check shape variable of ring_properties_list
-  shapes <- sapply(ring_properties_list, function(x) {return(x[["shape"]])})
+  shapes <- vapply(ring_properties_list, function(x) {
+    return(x[["shape"]])
+    }, character(1))
   n_invalid_shapes <- sum(!(shapes %in% c("sphere", "ellipsoid", "cylinder", "network")))
   if (n_invalid_shapes > 0) {
     stop("`ring_properties_list` contains invalid shape parameters or no shape parameters.")

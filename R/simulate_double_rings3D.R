@@ -119,7 +119,9 @@ simulate_double_rings3D <- function(spe,
                                     plot_colours = NULL) {
 
   # Check shape variable of dr_properties_list
-  shapes <- sapply(dr_properties_list, function(x) {return(x[["shape"]])})
+  shapes <- vapply(dr_properties_list, function(x) {
+    return(x[["shape"]])
+    }, character(1))
   n_invalid_shapes <- sum(!(shapes %in% c("sphere", "ellipsoid", "cylinder", "network")))
   if (n_invalid_shapes > 0) {
     stop("`dr_properties_list` contains invalid shape parameters or no shape parameters.")
