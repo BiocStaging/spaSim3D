@@ -7,7 +7,7 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include = FALSE}
+```{r setup, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
@@ -39,9 +39,11 @@ cluster types and cluster shapes are able to capture the structures seen in
 real 3D tissues and are explained in detail in the 
 simulate_with_classic_functions.Rmd vignette.
 
-```{r}
+```{r load-package}
 library(spaSim3D)
+```
 
+```{r setup-metadata}
 # Get background metadata
 background_metadata <- spe_metadata_background_template(background_type = "random",
                                                         original_spe_metadata = NULL)
@@ -61,7 +63,6 @@ cluster_metadata <- spe_metadata_cluster_template(cluster_type = "ring",
 cluster_metadata <- spe_metadata_cluster_template(cluster_type = "double ring", 
                                                   shape = "cylinder", 
                                                   original_spe_metadata = cluster_metadata)
-
 ```
 
 # Updating the templates
@@ -85,7 +86,8 @@ each parameter means.
 This part is a bit tedious, however, for a large scale simulation project,
 often these parameters are 'set and forget' - figure out what parameters you 
 want to work with at the start, and you won't really need to update them later.
-```{r}
+
+```{r update-metadata}
 # Change background metadata
 cluster_metadata$background$n_cells <- 30000
 cluster_metadata$background$width <- 450
@@ -101,14 +103,11 @@ cluster_metadata$cluster_1$cluster_cell_proportions <- c(0.5, 0.25, 0.25)
 cluster_metadata$cluster_2$ring_width <- 10 
 
 cluster_metadata$cluster_3$outer_ring_width <- 5
-
-
 ```
-
 
 # Simulating with the templates
 After you've updated the parameters to your liking, simulate :)
-```{r}
+```{r simulate-with-metadata}
 # Simulating
 clusters <- simulate_spe_metadata3D(cluster_metadata, plot_image = FALSE)
 
@@ -118,5 +117,10 @@ plot_cells3D(clusters,
              plot_colours = c("lightgray", "orange", "brown", "skyblue", "lightgreen", "tomato"))
 ```
 
+# Session information
+The following information describes the R environment used to
+generate this vignette.
 
-
+```{r session-info}
+sessionInfo()
+```

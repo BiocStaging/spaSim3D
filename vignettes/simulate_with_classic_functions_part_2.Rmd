@@ -7,7 +7,7 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include = FALSE}
+```{r setup, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
@@ -19,9 +19,11 @@ This is the start of part 2 of simulating with classic functions. We will go
 over simulating ringed and double ringed structures. We will need to simulate
 background cells first though...
 
-```{r}
+```{r load-package}
 library(spaSim3D)
+```
 
+```{r setup-simulate-background}
 ## Simulate random background of cells
 random_background <- simulate_random_background_cells3D(n_cells = 10000,
                                                         length = 100,
@@ -55,9 +57,7 @@ The parameters are exactly the same with the addition of ring specific
 parameters - including the width of the ring, what cell types make up the ring
 and the proportion of those cell types within the ring.
 
-```{r}
-## Simulate ringed clusters
-
+```{r simulate-ringed-clusters}
 # Use the simulate_rings3D to simulate numerous and different types of ringed 
 # clusters at once. This will simulate a sphere, cylinder and an ellipsoid, all
 # with a cell ring.
@@ -174,9 +174,7 @@ network_ring_cluster <- simulate_network_ring(mixed_background,
 # plot_cells3D(network_ring_cluster,  
 #              plot_cell_types = c("Others", "Tumour", "Immune", "Immune1", "Immune2"),
 #              plot_colours = c("lightgray", "orange", "skyblue", "green", "orchid"))
-
 ```
-
 
 # Simulate clusters with double rings
 Instead of a ring, how about a double ring? The purpose of this is to emulate
@@ -194,9 +192,7 @@ ring and outer ring, have their own set of parameters - including the width of
 each ring, what cell types make up each ring and the proportion of those cell 
 types within each ring.
 
-```{r}
-## Simulate double ringed clusters
-
+```{r simulate-double-ringed-clusters}
 # Use the simulate_double_rings3D to simulate numerous and different types of 
 # doubled ringed clusters at once. This will simulate a sphere, cylinder and an 
 # ellipsoid, all with a double cell ring.
@@ -333,4 +329,12 @@ network_dr_cluster <- simulate_network_dr(mixed_background,
 # plot_cells3D(network_dr_cluster,  
 #              plot_cell_types = c("Others", "Tumour", "Immune", "Endothelial"),
 #              plot_colours = c("lightgray", "orange", "skyblue", "tomato"))
+```
+
+# Session information
+The following information describes the R environment used to
+generate this vignette.
+
+```{r session-info}
+sessionInfo()
 ```

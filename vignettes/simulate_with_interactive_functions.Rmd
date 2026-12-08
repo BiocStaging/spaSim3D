@@ -7,7 +7,7 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include = FALSE}
+```{r setup, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
@@ -33,7 +33,11 @@ package for the first time. However, for large scale simulation projects, an
 interactive approach would be very slow, and I would recommend the other 
 vignettes which show other approaches for simulation instead.
 
-```{r}
+```{r load-package}
+library(spaSim3D)
+```
+
+```{r example-code}
 ### First, generate the background
 # background_spe <- simulate_background_interactive()
 
@@ -44,3 +48,10 @@ vignettes which show other approaches for simulation instead.
 # cluster_spe <- simulate_cluster_interactive(cluster_spe)
 ```
 
+# Session information
+The following information describes the R environment used to
+generate this vignette.
+
+```{r session-info}
+sessionInfo()
+```

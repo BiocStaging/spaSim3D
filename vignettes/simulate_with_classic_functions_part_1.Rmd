@@ -7,7 +7,7 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r, include = FALSE}
+```{r setup, include = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>"
@@ -24,7 +24,6 @@ instead, which I think are more cleaner, but, you do you.
 
 Anyway, let's go through each one :)
 
-
 # Simulate background cells
 spaSim3D had two methods to simulate background cells. Both methods involve
 creating a 3D window and filling it with 'background cells' - blank cells with
@@ -40,9 +39,11 @@ positioned in an organised grid pattern such that adjacent cells are equidistant
 from each other. This is designed to mimic healthy 3D tissues where the cells
 often exhibit a uniform arrangement.
 
-```{r}
+```{r load-package}
 library(spaSim3D)
+```
 
+```{r simulate-background-cells}
 # 1. Simulate random background of cells
 random_background <- simulate_random_background_cells3D(n_cells = 10000,
                                                         length = 100,
@@ -72,7 +73,6 @@ ordered_background <- simulate_ordered_background_cells3D(n_cells = 10000,
 plot_cells3D(ordered_background, 
              plot_cell_types = "Others", 
              plot_colours = "lightgray")
-
 ```
 
 # Simulate mixing of the background cells
@@ -84,9 +84,7 @@ The user inputs a selection of cell types and their desired proportions. Then,
 each individual cell is reassigned to these chosen cell types with a probability 
 that directly corresponds to the desired proportion of that cell type.
 
-```{r}
-## Simulate mixing
-
+```{r simulate-mixing-of-background-cells}
 # The background will have 95% Other, 2.5% Immune and 2.5% Tumour cells.
 mixed_background <- simulate_mixing3D(random_background,
                                       cell_types = c("Others", "Immune", "Tumour"),
@@ -97,9 +95,7 @@ mixed_background <- simulate_mixing3D(random_background,
 plot_cells3D(mixed_background,  
              plot_cell_types = c("Others", "Immune", "Tumour"),
              plot_colours = c("lightgray", "skyblue", "orange"))
-
 ```
-
 
 # Simulate clusters
 Once you've generated the background of cells, you want to simulate clusters
@@ -126,10 +122,7 @@ you want for each cluster, and the cells within the cluster will be reassigned
 to these cell types with a probability equal to the desired proportion of each
 cell type.
 
-
-```{r}
-## Simulate clusters
-
+```{r simulate clusters}
 # Use the simulate_clusters3D to simulate numerous and different types of clusters at once.
 # This will simulate a sphere, cylinder and an ellipsoid.
 clusters <- simulate_clusters3D(mixed_background,
@@ -223,8 +216,15 @@ network_cluster <- simulate_network_cluster(mixed_background,
 plot_cells3D(network_cluster,  
              plot_cell_types = c("Others", "Tumour", "Immune1", "Immune2", "Immune3"),
              plot_colours = c("lightgray", "orange", "skyblue", "green", "tomato"))
-
 ```
 
 This is the end of the first part of simulating with classic functions. See
 part 2 for more about simulating ringed and double ringed structures.
+
+# Session information
+The following information describes the R environment used to
+generate this vignette.
+
+```{r session-info}
+sessionInfo()
+```
