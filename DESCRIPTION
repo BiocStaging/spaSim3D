@@ -29,3 +29,4 @@ Suggests:
 Config/testthat/edition: 3
 VignetteBuilder: knitr
 Config/roxygen2/version: 8.1.0
+BugReports: https://github.com/TrigosTeam/spaSim3D/issues
