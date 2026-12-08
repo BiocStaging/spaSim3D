@@ -18,10 +18,10 @@ Imports:
   plotly,
   dplyr,
   viridis,
-  methods
+  methods,
+  SpatialExperiment
 URL: https://github.com/TrigosTeam/spaSim3D
 Suggests: 
-    SpatialExperiment,
     testthat (>= 3.0.0),
     knitr,
     rmarkdown,
