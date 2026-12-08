@@ -373,7 +373,7 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
         ## Generate simulation
         message("Generating simulation...")
         fig <- plot_cells3D(simulated_spe_new)
-        print(fig)
+        methods::show(fig)
 
         if (length(cell_types) == 1) break # If there is only one cell type, proportion is always 1
 
@@ -393,8 +393,8 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
   }
 
   ## Start with checking if the user has inputted spe object
-  if (class(simulated_spe) != "SpatialExperiment") {
-    stop(message_no_simulated_spe)
+  if (is(spe, "SpatialExperiment")) {
+    stop("`spe` is not a SpatialExperiment object.")
   }
 
   ## Plot the user's data so they can see what they already have

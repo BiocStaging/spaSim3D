@@ -227,7 +227,7 @@ simulate_network_cluster <- function(spe,
 
   network_spe <- simulate_clusters3D(spe,
                                      cluster_properties = network_cluster_properties,
-                                     plot_image = F)
+                                     plot_image = FALSE)
 
   # Update current meta data
   metadata <- spe@metadata

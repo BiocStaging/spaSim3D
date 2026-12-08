@@ -88,11 +88,11 @@ simulate_random_background_cells3D <- function(n_cells,
   spatial_df_distances_ids_names <- as.integer(names(spatial_df_distances_ids))
 
   # Determine which cells should be chosen from spatial_df
-  cells_chosen <- rep(T, nrow(spatial_df))
+  cells_chosen <- rep(TRUE, nrow(spatial_df))
   for (i in seq_len(length(spatial_df_distances_ids))) {
     cells_too_close <- spatial_df_distances_ids[[i]]
 
-    if (cells_chosen[spatial_df_distances_ids_names[i]]) cells_chosen[cells_too_close] <- F
+    if (cells_chosen[spatial_df_distances_ids_names[i]]) cells_chosen[cells_too_close] <- FALSE
   }
 
   spatial_df <- spatial_df[cells_chosen, ]

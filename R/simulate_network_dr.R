@@ -272,7 +272,7 @@ simulate_network_dr <- function(spe,
 
   network_spe <- simulate_double_rings3D(spe,
                                          dr_properties = network_dr_properties,
-                                         plot_image = F)
+                                         plot_image = FALSE)
 
   # Update current meta data
   metadata <- spe@metadata

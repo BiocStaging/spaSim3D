@@ -310,10 +310,10 @@ simulate_background_interactive <- function() {
         simulated_spe <- simulate_mixing3D(simulated_spe,
                                            cell_types,
                                            cell_proportions,
-                                           plot_image = F)
+                                           plot_image = FALSE)
 
         fig <- plot_cells3D(simulated_spe)
-        print(fig)
+        methods::show(fig)
 
         if (length(cell_types) == 1) break # If there is only one cell type, proportion is always 1
 
