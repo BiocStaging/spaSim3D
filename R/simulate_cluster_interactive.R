@@ -103,7 +103,7 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
 
   get_integer_input_from_options <- function(integer_options) {
 
-    first_integers <- integer_options[1:(length(integer_options) - 1)]
+    first_integers <- integer_options[seq_len(length(integer_options) - 1)]
     last_integer <- integer_options[length(integer_options)]
     integers_string <- paste(paste(first_integers, collapse = ", "), "or", last_integer)
 
@@ -393,8 +393,8 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
   }
 
   ## Start with checking if the user has inputted spe object
-  if (is(spe, "SpatialExperiment")) {
-    stop("`spe` is not a SpatialExperiment object.")
+  if (!is(simulated_spe, "SpatialExperiment")) {
+    stop("`simulated_spe` is not a SpatialExperiment object.")
   }
 
   ## Plot the user's data so they can see what they already have
@@ -403,7 +403,7 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
 
   ## Get user's choice for shape type (sphere, ellipsoid, cylinder or network)
   message(message_shape_choice)
-  user_input_shape <- get_integer_input_from_options(1:4)
+  user_input_shape <- get_integer_input_from_options(seq_len(4))
 
   ### Sphere
   if (user_input_shape == 1) {
@@ -699,7 +699,7 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
 
   ## Get user's choice for cluster type (ringed, double ringed or continue)
   message(message_cluster_choice)
-  user_input_cluster <- get_integer_input_from_options(1:3)
+  user_input_cluster <- get_integer_input_from_options(seq_len(3))
 
   ### Ring
   if (user_input_cluster == 1) {
