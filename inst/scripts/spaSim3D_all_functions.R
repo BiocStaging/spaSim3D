@@ -1,6 +1,5 @@
 library(SpatialExperiment)
 library(dbscan)
-library(alphashape3d)
 library(apcluster)
 library(plotly)
 library(dplyr)
