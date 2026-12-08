@@ -13,12 +13,12 @@ biocViews: Software, Technology, Spatial
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports:
-  BiocManager,
   dbscan,
   apcluster,
   plotly,
   dplyr,
-  viridis
+  viridis,
+  methods
 URL: https://github.com/TrigosTeam/spaSim3D
 Suggests: 
     SpatialExperiment,

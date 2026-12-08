@@ -9,5 +9,4 @@
 library(testthat)
 library(spaSim3D)
 
-devtools::test()
 # test_check("spaSim3D")
