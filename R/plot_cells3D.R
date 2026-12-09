@@ -50,7 +50,7 @@ plot_cells3D <- function(spe,
                          feature_colname = "Cell.Type") {
 
   # Check input parameters
-  if (is(spe, "SpatialExperiment")) {
+  if (!is(spe, "SpatialExperiment")) {
     stop("`spe` is not a SpatialExperiment object.")
   }
   if (!is.null(plot_cell_types) && !is.character(plot_cell_types)) {

@@ -12,7 +12,7 @@ check_input_parameters <- function(input_parameters) {
     input_parameter <- input_parameters[[input_parameter_name]]
 
     # spe
-    if (input_parameter_name == "spe" && is(input_parameter, "SpatialExperiment")) {
+    if (input_parameter_name == "spe" && !is(input_parameter, "SpatialExperiment")) {
       check_value <- 1
       break
     }
