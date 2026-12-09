@@ -53,24 +53,28 @@ customisable by the user.
 }
 \examples{
 # Simulate background
-bg_r <- simulate_random_background_cells3D(n_cells = 10000,
-                                           length = 100,
-                                           width = 100,
-                                           height = 100,
-                                           minimum_distance_between_cells = 0.5,
-                                           background_cell_type = "Others",
-                                           plot_image = FALSE)
+bg_r <- simulate_random_background_cells3D(
+    n_cells = 10000,
+    length = 100,
+    width = 100,
+    height = 100,
+    minimum_distance_between_cells = 0.5,
+    background_cell_type = "Others",
+    plot_image = FALSE
+)
 
 # Simulate cluster
-ellipsoid_cluster <- simulate_ellipsoid_cluster(bg_r,
-                                                cluster_properties = list(
-                                                  shape = "ellipsoid",
-                                                  cluster_cell_types = c("Tumour", "Immune", "Others"),
-                                                  cluster_cell_proportions = c(0.65, 0.3, 0.05),
-                                                  radii = c(15, 20, 25),
-                                                  centre_loc = c(70, 70, 70),
-                                                  axes_rotation = c(0, 0, 0)
-                                                ))
+ellipsoid_cluster <- simulate_ellipsoid_cluster(
+    bg_r,
+    cluster_properties = list(
+        shape = "ellipsoid",
+        cluster_cell_types = c("Tumour", "Immune", "Others"),
+        cluster_cell_proportions = c(0.65, 0.3, 0.05),
+        radii = c(15, 20, 25),
+        centre_loc = c(70, 70, 70),
+        axes_rotation = c(0, 0, 0)
+    )
+)
 # Plot
 plot_cells3D(ellipsoid_cluster)
 

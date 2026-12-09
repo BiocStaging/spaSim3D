@@ -50,24 +50,28 @@ customisable by the user.
 }
 \examples{
 # Simulate background
-bg_r <- simulate_random_background_cells3D(n_cells = 10000,
-                                           length = 100,
-                                           width = 100,
-                                           height = 100,
-                                           minimum_distance_between_cells = 0.5,
-                                           background_cell_type = "Others",
-                                           plot_image = FALSE)
+bg_r <- simulate_random_background_cells3D(
+    n_cells = 10000,
+    length = 100,
+    width = 100,
+    height = 100,
+    minimum_distance_between_cells = 0.5,
+    background_cell_type = "Others",
+    plot_image = FALSE
+)
 
 # Simulate cluster
-cylinder_cluster <- simulate_cylinder_cluster(bg_r,
-                                              cluster_properties = list(
-                                                shape = "cylinder",
-                                                cluster_cell_types = c("Endothelial", "Others"),
-                                                cluster_cell_proportions = c(0.95, 0.05),
-                                                radius = 10,
-                                                start_loc = c(0, 0, 0),
-                                                end_loc = c(20, 20, 100)
-                                              ))
+cylinder_cluster <- simulate_cylinder_cluster(
+    bg_r,
+    cluster_properties = list(
+        shape = "cylinder",
+        cluster_cell_types = c("Endothelial", "Others"),
+        cluster_cell_proportions = c(0.95, 0.05),
+        radius = 10,
+        start_loc = c(0, 0, 0),
+        end_loc = c(20, 20, 100)
+    )
+)
 # Plot
 plot_cells3D(cylinder_cluster)
 

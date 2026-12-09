@@ -50,17 +50,21 @@ background are completely customisable by the user.
 }
 \examples{
 # Simulate background
-bg_r <- simulate_random_background_cells3D(n_cells = 10000,
-                                           length = 100,
-                                           width = 100,
-                                           height = 100,
-                                           minimum_distance_between_cells = 0.5,
-                                           background_cell_type = "Others",
-                                           plot_image = TRUE)
+bg_r <- simulate_random_background_cells3D(
+    n_cells = 10000,
+    length = 100,
+    width = 100,
+    height = 100,
+    minimum_distance_between_cells = 0.5,
+    background_cell_type = "Others",
+    plot_image = TRUE
+)
 
 # Re-plotting so it shows in GitHub pages
-plot_cells3D(bg_r,
-             plot_cell_types = "Others",
-             plot_colours = "lightgray")
+plot_cells3D(
+    bg_r,
+    plot_cell_types = "Others",
+    plot_colours = "lightgray"
+)
 
 }

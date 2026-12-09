@@ -53,25 +53,29 @@ customisable by the user.
 }
 \examples{
 # Simulate background
-bg_r <- simulate_random_background_cells3D(n_cells = 10000,
-                                           length = 100,
-                                           width = 100,
-                                           height = 100,
-                                           minimum_distance_between_cells = 0.5,
-                                           background_cell_type = "Others",
-                                           plot_image = FALSE)
+bg_r <- simulate_random_background_cells3D(
+    n_cells = 10000,
+    length = 100,
+    width = 100,
+    height = 100,
+    minimum_distance_between_cells = 0.5,
+    background_cell_type = "Others",
+    plot_image = FALSE
+)
 
 # Simulate cluster
-network_cluster <- simulate_network_cluster(bg_r,
-                                            cluster_properties = list(
-                                              shape = "network",
-                                              cluster_cell_types = c("Immune1", "Immune2", "Immune3"),
-                                              cluster_cell_proportions = c(0.85, 0.10, 0.05),
-                                              n_edges = 15,
-                                              width = 8,
-                                              centre_loc = c(50, 50, 50),
-                                              radius = 50
-                                            ))
+network_cluster <- simulate_network_cluster(
+    bg_r,
+    cluster_properties = list(
+        shape = "network",
+        cluster_cell_types = c("Immune1", "Immune2", "Immune3"),
+        cluster_cell_proportions = c(0.85, 0.10, 0.05),
+        n_edges = 15,
+        width = 8,
+        centre_loc = c(50, 50, 50),
+        radius = 50
+    )
+)
 # Plot
 plot_cells3D(network_cluster)
 

@@ -7,14 +7,14 @@
 simulate_cluster_interactive(simulated_spe = NULL)
 }
 \arguments{
-\item{simulated_spe}{A SpatialExperiment object containing 3D spatial information
-for the cells. The intended input should be generated using the output of
-simulate_background_interactive or simulate_cluster_interactive, however,
-any of the simulate_* functions should work. This is because the metadata
-of the SpatialExperiment object needs to already contain spaSim3D
-specific data relating to the background of the SpatialExperiment object,
-and any clusters. Defaults to NULL, although, a valid spaSim3D
-SpatialExperiment object is required.}
+\item{simulated_spe}{A SpatialExperiment object containing 3D spatial
+information for the cells. The intended input should be generated using
+the output of simulate_background_interactive or
+simulate_cluster_interactive, however, any of the simulate_* functions
+should work. This is because the metadata of the SpatialExperiment object
+needs to already contain spaSim3D specific data relating to the
+background of the SpatialExperiment object, and any clusters. Defaults to
+NULL, although, a valid spaSim3D SpatialExperiment object is required.}
 }
 \value{
 A 3D SpatialExperiment object with the new cell clusters.

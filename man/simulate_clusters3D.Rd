@@ -51,61 +51,67 @@ ellipsoids, cylinders and network clusters.
 }
 \examples{
 # Simulate background
-bg_r <- simulate_random_background_cells3D(n_cells = 10000,
-                                           length = 100,
-                                           width = 100,
-                                           height = 100,
-                                           minimum_distance_between_cells = 0.5,
-                                           background_cell_type = "Others",
-                                           plot_image = FALSE)
+bg_r <- simulate_random_background_cells3D(
+    n_cells = 10000,
+    length = 100,
+    width = 100,
+    height = 100,
+    minimum_distance_between_cells = 0.5,
+    background_cell_type = "Others",
+    plot_image = FALSE
+)
 
 # Simulate clusters
-clusters <- simulate_clusters3D(bg_r,
-                                cluster_properties = list(
-                                  # Sphere example
-                                  C1 = list(
-                                    shape = "sphere",
-                                    cluster_cell_types = c("Tumour", "Immune", "Others"),
-                                    cluster_cell_proportions = c(0.55, 0.4, 0.05),
-                                    radius = 25,
-                                    centre_loc = c(40, 40, 40)
-                                  ),
-                                  # Cylinder example
-                                  C2 = list(
-                                    shape = "cylinder",
-                                    cluster_cell_types = c("Endothelial", "Others"),
-                                    cluster_cell_proportions = c(0.95, 0.05),
-                                    radius = 10,
-                                    start_loc = c(0, 0, 0),
-                                    end_loc   = c(20, 20 , 100)
-                                  ),
-                                  # Ellipsoid example
-                                  C3 = list(
-                                    shape = "ellipsoid",
-                                    cluster_cell_types = c("Tumour", "Immune", "Others"),
-                                    cluster_cell_proportions = c(0.65, 0.3, 0.05),
-                                    radii = c(15, 20, 25),
-                                    centre_loc = c(70, 70, 70),
-                                    axes_rotation = c(0, 0, 0)
-                                  ),
-                                  # Network example
-                                  C4 = list(
-                                    shape = "network",
-                                    cluster_cell_types = c("Immune"),
-                                    cluster_cell_proportions = c(1),
-                                    n_edges = 15,
-                                    width = 8,
-                                    centre_loc = c(75, 75, 25), # Rough centre of network cluster
-                                    radius = 40 # Rough radius spanned by the network cluster
-                                  )
-                                ),
-                                plot_image = TRUE,
-                                plot_cell_types = c("Others", "Immune", "Endothelial", "Tumour"),
-                                plot_colours = c("lightgray", "skyblue", "tomato", "orange"))
+clusters <- simulate_clusters3D(
+    bg_r,
+    cluster_properties = list(
+        # Sphere example
+        C1 = list(
+            shape = "sphere",
+            cluster_cell_types = c("Tumour", "Immune", "Others"),
+            cluster_cell_proportions = c(0.55, 0.4, 0.05),
+            radius = 25,
+            centre_loc = c(40, 40, 40)
+        ),
+        # Cylinder example
+        C2 = list(
+            shape = "cylinder",
+            cluster_cell_types = c("Endothelial", "Others"),
+            cluster_cell_proportions = c(0.95, 0.05),
+            radius = 10,
+            start_loc = c(0, 0, 0),
+            end_loc   = c(20, 20 , 100)
+        ),
+        # Ellipsoid example
+        C3 = list(
+            shape = "ellipsoid",
+            cluster_cell_types = c("Tumour", "Immune", "Others"),
+            cluster_cell_proportions = c(0.65, 0.3, 0.05),
+            radii = c(15, 20, 25),
+            centre_loc = c(70, 70, 70),
+            axes_rotation = c(0, 0, 0)
+        ),
+        # Network example
+        C4 = list(
+            shape = "network",
+            cluster_cell_types = c("Immune"),
+            cluster_cell_proportions = c(1),
+            n_edges = 15,
+            width = 8,
+            centre_loc = c(75, 75, 25), # Rough centre of network cluster
+            radius = 40 # Rough radius spanned by the network cluster
+        )
+    ),
+    plot_image = TRUE,
+    plot_cell_types = c("Others", "Immune", "Endothelial", "Tumour"),
+    plot_colours = c("lightgray", "skyblue", "tomato", "orange")
+)
 
 # Re-plotting so it shows in GitHub pages
-plot_cells3D(clusters,
-             plot_cell_types = c("Others", "Immune", "Endothelial", "Tumour"),
-             plot_colours = c("lightgray", "skyblue", "tomato", "orange"))
+plot_cells3D(
+    clusters,
+    plot_cell_types = c("Others", "Immune", "Endothelial", "Tumour"),
+    plot_colours = c("lightgray", "skyblue", "tomato", "orange")
+)
 
 }

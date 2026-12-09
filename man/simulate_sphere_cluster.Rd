@@ -47,23 +47,27 @@ customisable by the user.
 }
 \examples{
 # Simulate background
-bg_r <- simulate_random_background_cells3D(n_cells = 10000,
-                                           length = 100,
-                                           width = 100,
-                                           height = 100,
-                                           minimum_distance_between_cells = 0.5,
-                                           background_cell_type = "Others",
-                                           plot_image = FALSE)
+bg_r <- simulate_random_background_cells3D(
+    n_cells = 10000,
+    length = 100,
+    width = 100,
+    height = 100,
+    minimum_distance_between_cells = 0.5,
+    background_cell_type = "Others",
+    plot_image = FALSE
+)
 
 # Simulate cluster
-sphere_cluster <- simulate_sphere_cluster(bg_r,
-                                          cluster_properties = list(
-                                            shape = "sphere",
-                                            cluster_cell_types = c("Tumour", "Immune", "Others"),
-                                            cluster_cell_proportions = c(0.55, 0.4, 0.05),
-                                            radius = 25,
-                                            centre_loc = c(40, 40, 40)
-                                          ))
+sphere_cluster <- simulate_sphere_cluster(
+    bg_r,
+    cluster_properties = list(
+        shape = "sphere",
+        cluster_cell_types = c("Tumour", "Immune", "Others"),
+         cluster_cell_proportions = c(0.55, 0.4, 0.05),
+         radius = 25,
+         centre_loc = c(40, 40, 40)
+    )
+)
 # Plot
 plot_cells3D(sphere_cluster)
 

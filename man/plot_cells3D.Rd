@@ -43,8 +43,16 @@ SpatialExperiment Object.
 bg_metadata <- spe_metadata_background_template("random")
 
 # Get cluster metadata (using background metadata as background)
-cluster_metadata <- spe_metadata_cluster_template("regular", "sphere", bg_metadata)
-cluster_metadata <- spe_metadata_cluster_template("ring", "ellipsoid", cluster_metadata)
+cluster_metadata <- spe_metadata_cluster_template(
+    "regular",
+    "sphere",
+    bg_metadata
+)
+cluster_metadata <- spe_metadata_cluster_template(
+    "ring",
+    "ellipsoid",
+    cluster_metadata
+)
 
 # Get spe from cluster metadata
 spe_clusters <- simulate_spe_metadata3D(cluster_metadata, plot_image = FALSE)

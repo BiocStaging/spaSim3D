@@ -50,17 +50,31 @@ bg_metadata <- spe_metadata_background_template("random")
 bg_metadata$background$n_cells <- 25000
 
 # Cluster metadata (using background metadata as background)
-cluster_metadata <- spe_metadata_cluster_template("regular", "sphere", bg_metadata)
-cluster_metadata <- spe_metadata_cluster_template("ring", "ellipsoid", cluster_metadata)
-cluster_metadata <- spe_metadata_cluster_template("double ring", "cylinder", cluster_metadata)
+cluster_metadata <- spe_metadata_cluster_template(
+    "regular",
+    "sphere",
+    bg_metadata
+)
+cluster_metadata <- spe_metadata_cluster_template(
+    "ring",
+    "ellipsoid",
+    cluster_metadata
+)
+cluster_metadata <- spe_metadata_cluster_template(
+    "double ring",
+    "cylinder",
+    cluster_metadata
+)
 
 # Change cluster metadata
 cluster_metadata$cluster_1$radius <- 120
 
 # Get spe from updated metadata
 spe_clusters <- simulate_spe_metadata3D(cluster_metadata)
-plot_cells3D(spe_clusters,
-             plot_cell_types = c("Others", "Tumour", "Immune", "Immune1", "Endothelial"),
-             plot_colours = c("lightgray", "orange", "skyblue", "lightgreen", "tomato"))
+plot_cells3D(
+    spe_clusters,
+    plot_cell_types = c("Others", "Tumour", "Immune", "Immune1", "Endothelial"),
+    plot_colours = c("lightgray", "orange", "skyblue", "lightgreen", "tomato")
+)
 
 }

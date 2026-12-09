@@ -58,26 +58,30 @@ ring are fully customisable by the user.
 }
 \examples{
 # Simulate background
-bg_r <- simulate_random_background_cells3D(n_cells = 10000,
-                                           length = 100,
-                                           width = 100,
-                                           height = 100,
-                                           minimum_distance_between_cells = 0.5,
-                                           background_cell_type = "Others",
-                                           plot_image = FALSE)
+bg_r <- simulate_random_background_cells3D(
+    n_cells = 10000,
+    length = 100,
+    width = 100,
+    height = 100,
+    minimum_distance_between_cells = 0.5,
+    background_cell_type = "Others",
+    plot_image = FALSE
+)
 
 # Simulate cluster
-sphere_ring_cluster <- simulate_sphere_ring(bg_r,
-                                            ring_properties = list(
-                                              shape = "sphere",
-                                              cluster_cell_types = c("Tumour", "Others"),
-                                              cluster_cell_proportions = c(0.95, 0.05),
-                                              radius = 20,
-                                              centre_loc = c(40, 40, 40),
-                                              ring_cell_types = c("Immune", "Others"),
-                                              ring_cell_proportions = c(0.85, 0.15),
-                                              ring_width = 6
-                                            ))
+sphere_ring_cluster <- simulate_sphere_ring(
+    bg_r,
+    ring_properties = list(
+        shape = "sphere",
+        cluster_cell_types = c("Tumour", "Others"),
+        cluster_cell_proportions = c(0.95, 0.05),
+        radius = 20,
+        centre_loc = c(40, 40, 40),
+        ring_cell_types = c("Immune", "Others"),
+        ring_cell_proportions = c(0.85, 0.15),
+        ring_width = 6
+    )
+)
 # Plot
 plot_cells3D(sphere_ring_cluster)
 
