@@ -129,7 +129,7 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
         message("Valid input received!")
       }
       else {
-        message(paste("Invalid input. Please enter only", integers_string))
+        message("Invalid input. Please enter only ", integers_string)
       }
     }
 
@@ -282,7 +282,7 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
 
     ## Display the cell types currently found in simulated_spe to the user
     current_cell_types <- setdiff(unique(simulated_spe[["Cell.Type"]]), temp_cell_type)
-    message("Your data currently has the following cell types:\n", paste(current_cell_types, collapse = ", "), "\n")
+    message("Your data currently has the following cell types:\n", paste(current_cell_types, collapse = ", "))
 
     ## Get cell types from user
     cell_types <- c()
@@ -299,7 +299,7 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
       ## Add inputted cell type to cell_types vector
       else if (user_input != "stop") {
         cell_types <- c(cell_types, user_input)
-        message(paste("Cell type added:", user_input))
+        message("Cell type added: ", user_input)
       }
       ## User wants to stop but hasn't entered any cell types
       else if (user_input == "stop" && length(cell_types) == 0) {
@@ -308,7 +308,7 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
       }
       ## User wants to stop
       else {
-        message(paste("Your cell types chosen are:", paste(cell_types, collapse = ", ")))
+        message("Your cell types chosen are: ", paste(cell_types, collapse = ", "))
 
         ## Allow user to re-choose cell types
         message("Would like to re-choose these cell types?\n")

@@ -70,7 +70,7 @@ simulate_background_interactive <- function() {
         message("Valid input received!")
       }
       else {
-        message(paste("Invalid input. Please enter only", integers_string))
+        message("Invalid input. Please enter only ", integers_string)
       }
     }
 
@@ -261,7 +261,7 @@ simulate_background_interactive <- function() {
       ## Add inputted cell type to cell_types vector
       else if (user_input != "stop") {
         cell_types <- c(cell_types, user_input)
-        message(paste("Cell type added:", user_input))
+        message("Cell type added: ", user_input)
       }
       ## User wants to stop but hasn't entered any cell types
       else if (user_input == "stop" && length(cell_types) == 0) {
@@ -270,7 +270,7 @@ simulate_background_interactive <- function() {
       }
       ## User wants to stop
       else {
-        message(paste("Your cell types chosen are:", paste(cell_types, collapse = ", ")))
+        message("Your cell types chosen are: ", paste(cell_types, collapse = ", "))
 
         ## Allow user to re-choose cell types
         message("Would like to re-choose these cell types?\n")

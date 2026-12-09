@@ -66,15 +66,15 @@ plot_cells3D <- function(spe,
     }, logical(1))))]
 
     if (length(non_colours) > 0) {
-      stop(paste("The following plot_colours are not colours:\n   ",
-                 paste(non_colours, collapse = ", ")))
+      stop("The following plot_colours are not colours:\n   ",
+           paste(non_colours, collapse = ", "))
     }
   }
   if (!is.character(feature_colname)) {
     stop("`feature_colname` is not a character.")
   }
   if (is.null(spe[[feature_colname]])) {
-    stop(paste(feature_colname, "is not a valid column in your spe object."))
+    stop(feature_colname, " is not a valid column in your spe object.")
   }
 
   ## Convert spe object to data frame
@@ -104,8 +104,8 @@ plot_cells3D <- function(spe,
   }
 
   if (length(unknown_cell_types) != 0) {
-    warning(paste("The following plot_cell_types are not found in the spe object:\n   ",
-                  paste(unknown_cell_types, collapse = ", ")))
+    warning("The following plot_cell_types are not found in the spe object:\n   ",
+            paste(unknown_cell_types, collapse = ", "))
     plot_colours <- plot_colours[which(plot_cell_types %in% spe_cell_types)]
     plot_cell_types <- intersect(plot_cell_types, spe_cell_types)
   }

@@ -93,7 +93,7 @@ simulate_spe_metadata3D <- function(spe_metadata,
     cluster_metadata <- spe_metadata[[i]]
 
     if (!(is.character(cluster_metadata$cluster_type) && length(cluster_metadata$cluster_type) == 1)) {
-      stop(paste("cluster_type parameter found in the metadata cluster list", i,"is not a character."))
+      stop("cluster_type parameter found in the metadata cluster list ", i," is not a character.")
     }
 
     if (cluster_metadata$cluster_type == "regular") {
