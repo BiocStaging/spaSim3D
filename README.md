@@ -46,11 +46,29 @@ interactive 3D plot…
 library(spaSim3D)
 
 background_metadata <- spe_metadata_background_template("random")
-cluster_metadata <- spe_metadata_cluster_template("regular", "sphere", background_metadata)
-cluster_metadata <- spe_metadata_cluster_template("regular", "network", cluster_metadata)
-cluster_metadata <- spe_metadata_cluster_template("ring", "ellipsoid", cluster_metadata)
-clusters <- simulate_spe_metadata3D(cluster_metadata,
-                                    plot_image = F)
+
+cluster_metadata <- spe_metadata_cluster_template(
+    "regular", 
+    "sphere", 
+    background_metadata
+)
+
+cluster_metadata <- spe_metadata_cluster_template(
+    "regular", 
+    "network", 
+    cluster_metadata
+)
+cluster_metadata <- spe_metadata_cluster_template(
+    "ring", 
+    "ellipsoid", 
+    cluster_metadata
+)
+
+clusters <- simulate_spe_metadata3D(
+    cluster_metadata,
+    plot_image = F
+)
+
 # Plot
 # plot_cells3D(clusters,
 #              plot_cell_types = c("Tumour", "Immune", "Immune1"),
