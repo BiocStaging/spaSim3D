@@ -2,15 +2,15 @@
 title: "Simulate with metadata functions"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Simulate with metadata functions}
-  %\VignetteEngine{knitr::rmarkdown}
-  %\VignetteEncoding{UTF-8}
+    %\VignetteIndexEntry{Simulate with metadata functions}
+    %\VignetteEngine{knitr::rmarkdown}
+    %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>"
+    collapse = TRUE,
+    comment = "#>"
 )
 ```
 
@@ -45,24 +45,32 @@ library(spaSim3D)
 
 ```{r setup-metadata}
 # Get background metadata
-background_metadata <- spe_metadata_background_template(background_type = "random",
-                                                        original_spe_metadata = NULL)
- 
+background_metadata <- spe_metadata_background_template(
+    background_type = "random",
+    original_spe_metadata = NULL
+)
+
 # Add cluster metadata (using background metadata as background)
 # This will be cluster_1 in the metadata - a regular sphere
-cluster_metadata <- spe_metadata_cluster_template(cluster_type = "regular", 
-                                                  shape = "sphere", 
-                                                  original_spe_metadata = background_metadata)
+cluster_metadata <- spe_metadata_cluster_template(
+    cluster_type = "regular", 
+    shape = "sphere", 
+    original_spe_metadata = background_metadata
+)
 
 # This will be cluster_2 in the metadata - an ellipsoid surrounded by a ring
-cluster_metadata <- spe_metadata_cluster_template(cluster_type = "ring", 
-                                                  shape = "ellipsoid", 
-                                                  original_spe_metadata = cluster_metadata)
+cluster_metadata <- spe_metadata_cluster_template(
+    cluster_type = "ring", 
+    shape = "ellipsoid", 
+    original_spe_metadata = cluster_metadata
+)
 
 # This will be cluster_3 in the metadata -  a cylinder surrounded by a double ring
-cluster_metadata <- spe_metadata_cluster_template(cluster_type = "double ring", 
-                                                  shape = "cylinder", 
-                                                  original_spe_metadata = cluster_metadata)
+cluster_metadata <- spe_metadata_cluster_template(
+    cluster_type = "double ring", 
+    shape = "cylinder", 
+    original_spe_metadata = cluster_metadata
+)
 ```
 
 # Updating the templates
@@ -112,9 +120,11 @@ After you've updated the parameters to your liking, simulate :)
 clusters <- simulate_spe_metadata3D(cluster_metadata, plot_image = FALSE)
 
 # Plot
-plot_cells3D(clusters,
-             plot_cell_types = c("Others", "Tumour", "Tumour1", "Immune", "Immune1", "Endothelial"),
-             plot_colours = c("lightgray", "orange", "brown", "skyblue", "lightgreen", "tomato"))
+plot_cells3D(
+    clusters,
+    plot_cell_types = c("Others", "Tumour", "Tumour1", "Immune", "Immune1", "Endothelial"),
+    plot_colours = c("lightgray", "orange", "brown", "skyblue", "lightgreen", "tomato")
+)
 ```
 
 # Session information
