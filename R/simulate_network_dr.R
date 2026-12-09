@@ -88,7 +88,7 @@
 #'         width = 5,
 #'         centre_loc = c(50, 50, 50),
 #'         radius = 50,
-#'         inner_ring_cell_types = c("Endotheli
+#'         inner_ring_cell_types = c("Endothelial"),
 #'         inner_ring_cell_proportions = c(1),
 #'         inner_ring_width = 2,
 #'         outer_ring_cell_types = c("Immune"),
