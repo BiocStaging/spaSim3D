@@ -300,7 +300,7 @@ simulate_network_dr <- function(
 
     network_spe <- simulate_double_rings3D(
         spe,
-        dr_properties = network_dr_properties,
+        dr_properties_list = network_dr_properties,
         plot_image = FALSE
     )
 

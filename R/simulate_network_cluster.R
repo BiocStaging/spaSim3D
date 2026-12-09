@@ -254,7 +254,7 @@ simulate_network_cluster <- function(
 
     network_spe <- simulate_clusters3D(
         spe,
-        cluster_properties = network_cluster_properties,
+        cluster_properties_list = network_cluster_properties,
         plot_image = FALSE
     )
 

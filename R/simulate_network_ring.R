@@ -276,7 +276,7 @@ simulate_network_ring <- function(
 
     network_spe <- simulate_rings3D(
         spe,
-        ring_properties = network_ring_properties,
+        ring_properties_list = network_ring_properties,
         plot_image = FALSE
     )
 
