@@ -35,18 +35,32 @@
 #' bg_metadata$background$n_cells <- 25000
 #'
 #' # Cluster metadata (using background metadata as background)
-#' cluster_metadata <- spe_metadata_cluster_template("regular", "sphere", bg_metadata)
-#' cluster_metadata <- spe_metadata_cluster_template("ring", "ellipsoid", cluster_metadata)
-#' cluster_metadata <- spe_metadata_cluster_template("double ring", "cylinder", cluster_metadata)
+#' cluster_metadata <- spe_metadata_cluster_template(
+#'     "regular",
+#'     "sphere",
+#'     bg_metadata
+#' )
+#' cluster_metadata <- spe_metadata_cluster_template(
+#'     "ring",
+#'     "ellipsoid",
+#'     cluster_metadata
+#' )
+#' cluster_metadata <- spe_metadata_cluster_template(
+#'     "double ring",
+#'     "cylinder",
+#'     cluster_metadata
+#' )
 #'
 #' # Change cluster metadata
 #' cluster_metadata$cluster_1$radius <- 120
 #'
 #' # Get spe from updated metadata
 #' spe_clusters <- simulate_spe_metadata3D(cluster_metadata)
-#' plot_cells3D(spe_clusters,
-#'              plot_cell_types = c("Others", "Tumour", "Immune", "Immune1", "Endothelial"),
-#'              plot_colours = c("lightgray", "orange", "skyblue", "lightgreen", "tomato"))
+#' plot_cells3D(
+#'     spe_clusters,
+#'     plot_cell_types = c("Others", "Tumour", "Immune", "Immune1", "Endothelial"),
+#'     plot_colours = c("lightgray", "orange", "skyblue", "lightgreen", "tomato")
+#' )
 #'
 #' @export
 
@@ -103,16 +117,25 @@ spe_metadata_cluster_template <- function(
 
     ### Add extra metadata for different cluster types
     if (cluster_type == "regular") {
-        cluster_metadata <- append(list(cluster_type = "regular"), cluster_metadata)
+        cluster_metadata <- append(
+            list(cluster_type = "regular"),
+            cluster_metadata
+        )
     }
     else if (cluster_type == "ring") {
-        cluster_metadata <- append(list(cluster_type = "ring"), cluster_metadata)
+        cluster_metadata <- append(
+            list(cluster_type = "ring"),
+            cluster_metadata
+        )
         cluster_metadata$ring_cell_types <- c("Immune1", "Others")
         cluster_metadata$ring_cell_proportions <- c(0.85, 0.15)
         cluster_metadata$ring_width <- 12
     }
     else if (cluster_type == "double ring") {
-        cluster_metadata <- append(list(cluster_type = "double ring"), cluster_metadata)
+        cluster_metadata <- append(
+            list(cluster_type = "double ring"),
+            cluster_metadata
+        )
         cluster_metadata$inner_ring_cell_types <- c("Immune1", "Others")
         cluster_metadata$inner_ring_cell_proportions <- c(0.85, 0.15)
         cluster_metadata$inner_ring_width <- 10
@@ -125,11 +148,16 @@ spe_metadata_cluster_template <- function(
     }
 
     # If original_spe_metadata input is not null, add new cluster_metadata to it
-    if (!is.null(original_spe_metadata) && !is.null(original_spe_metadata[["background"]])) {
+    if (!is.null(original_spe_metadata) &&
+        !is.null(original_spe_metadata[["background"]])
+    ) {
         original_spe_metadata[[paste("cluster", length(original_spe_metadata), sep="_")]] <- cluster_metadata
         return(original_spe_metadata)
     }
-    else if (!is.null(original_spe_metadata) && is.null(original_spe_metadata[["background"]])) {
+    else if (
+        !is.null(original_spe_metadata) &&
+        is.null(original_spe_metadata[["background"]])
+    ) {
         original_spe_metadata[[paste("cluster", length(original_spe_metadata) + 1, sep="_")]] <- cluster_metadata
         return(original_spe_metadata)
     }

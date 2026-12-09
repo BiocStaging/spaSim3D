@@ -68,30 +68,34 @@
 #'
 #' @examples
 #' # Simulate background
-#' bg_r <- simulate_random_background_cells3D(n_cells = 10000,
-#'                                            length = 100,
-#'                                            width = 100,
-#'                                            height = 100,
-#'                                            minimum_distance_between_cells = 0.5,
-#'                                            background_cell_type = "Others",
-#'                                            plot_image = FALSE)
+#' bg_r <- simulate_random_background_cells3D(
+#'     n_cells = 10000,
+#'     length = 100,
+#'     width = 100,
+#'     height = 100,
+#'     minimum_distance_between_cells = 0.5,
+#'     background_cell_type = "Others",
+#'     plot_image = FALSE
+#' )
 #'
 #' # Simulate cluster
-#' ellipsoid_dr_cluster <- simulate_ellipsoid_dr(bg_r,
-#'                                               dr_properties = list(
-#'                                                 shape = "ellipsoid",
-#'                                                 cluster_cell_types = c("Tumour", "Others"),
-#'                                                 cluster_cell_proportions = c(0.95, 0.05),
-#'                                                 radii = c(10, 15, 20),
-#'                                                 centre_loc = c(70, 70, 70),
-#'                                                 axes_rotation = c(0, 0, 0),
-#'                                                 inner_ring_cell_types = c("Immune1", "Others"),
-#'                                                 inner_ring_cell_proportions = c(0.85, 0.15),
-#'                                                 inner_ring_width = 5,
-#'                                                 outer_ring_cell_types = c("Immune2"),
-#'                                                 outer_ring_cell_proportions = c(1),
-#'                                                 outer_ring_width = 3
-#'                                               ))
+#' ellipsoid_dr_cluster <- simulate_ellipsoid_dr(
+#'     bg_r,
+#'     dr_properties = list(
+#'         shape = "ellipsoid",
+#'         cluster_cell_types = c("Tumour", "Others"),
+#'         cluster_cell_proportions = c(0.95, 0.05),
+#'         radii = c(10, 15, 20),
+#'         centre_loc = c(70, 70, 70),
+#'         axes_rotation = c(0, 0, 0),
+#'         inner_ring_cell_types = c("Immune1", "Others"),
+#'         inner_ring_cell_proportions = c(0.85, 0.15),
+#'         inner_ring_width = 5,
+#'         outer_ring_cell_types = c("Immune2"),
+#'         outer_ring_cell_proportions = c(1),
+#'         outer_ring_width = 3
+#'     )
+#' )
 #'
 #' # Plot
 #' plot_cells3D(ellipsoid_dr_cluster)
@@ -107,7 +111,9 @@ simulate_ellipsoid_dr <- function(
     input_parameters <- dr_properties
     input_parameters[["spe"]] <- spe
     input_parameter_check_value <- check_input_parameters(input_parameters)
-    if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+    if (!is.logical(input_parameter_check_value)) {
+        stop(input_parameter_error_message(input_parameter_check_value))
+    }
 
     # Get ellipsoid double ring properties
     cluster_cell_types <- dr_properties$cluster_cell_types
@@ -126,7 +132,8 @@ simulate_ellipsoid_dr <- function(
     alpha <- dr_properties$axes_rotation[2] * (pi/180) # rotation in y-axis
     beta  <- dr_properties$axes_rotation[3] * (pi/180) # rotation in z-axis
 
-    # Get rotation matrices for rotation in the y-z plane (T2), x-z plane (T3) and x-y plane (T4)
+    # Get rotation matrices for rotation in the y-z plane (T2), x-z plane (T3)
+    # and x-y plane (T4)
     T1 <- matrix(
         data = c(
             1, 0, 0,
@@ -173,7 +180,12 @@ simulate_ellipsoid_dr <- function(
         (x / (x_radius + inner_ring_width + outer_ring_width))^2 +
             (y / (y_radius + inner_ring_width + outer_ring_width))^2 +
             (z / (z_radius + inner_ring_width + outer_ring_width))^2 <= 1,
-        sample(outer_ring_cell_types, size = ncol(spe), replace = TRUE, prob = outer_ring_cell_proportions),
+        sample(
+            outer_ring_cell_types,
+            size = ncol(spe),
+            replace = TRUE,
+            prob = outer_ring_cell_proportions
+        ),
         spe[["Cell.Type"]]
     )
 
@@ -182,7 +194,12 @@ simulate_ellipsoid_dr <- function(
         (x / (x_radius + inner_ring_width))^2 +
             (y / (y_radius + inner_ring_width))^2 +
             (z / (z_radius + inner_ring_width))^2 <= 1,
-        sample(inner_ring_cell_types, size = ncol(spe), replace = TRUE, prob = inner_ring_cell_proportions),
+        sample(
+            inner_ring_cell_types,
+            size = ncol(spe),
+            replace = TRUE,
+            prob = inner_ring_cell_proportions
+        ),
         spe[["Cell.Type"]]
     )
 
@@ -192,12 +209,22 @@ simulate_ellipsoid_dr <- function(
         (x / x_radius)^2 +
             (y / y_radius)^2 +
             (z / z_radius)^2 <= 1,
-        sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
+        sample(
+            cluster_cell_types,
+            size = ncol(spe),
+            replace = TRUE,
+            prob = cluster_cell_proportions
+        ),
         spe[["Cell.Type"]]
     )
 
     # Update current meta data
-    if (is.null(dr_properties$cluster_type)) dr_properties <- append(list(cluster_type = "double ring"), dr_properties)
+    if (is.null(dr_properties$cluster_type)) {
+        dr_properties <- append(
+            list(cluster_type = "double ring"),
+            dr_properties
+        )
+    }
     spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- dr_properties
 
     return(spe)

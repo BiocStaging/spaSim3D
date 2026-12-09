@@ -21,7 +21,8 @@ simulate_background_interactive <- function() {
         "2. Ordered pattern\n\n",
         "In a random pattern, cells are placed randomly...\n",
         "In a ordered pattern, cells follow a regularly spaced in a hexagonal grid\n",
-        "To choose, please enter 1 or 2.\n", sep = ""
+        "To choose, please enter 1 or 2.\n",
+        sep = ""
     )
 
     message_background_random <- paste(
@@ -29,7 +30,8 @@ simulate_background_interactive <- function() {
         "    Window size - length, width and height (e.g. 100 x 100 x 100)\n",
         "    Number of cells (e.g. 10000 cells)\n",
         "    Minimum distance between cells (e.g. minimum distance of 2)\n\n",
-        "If you want to change your inputs, you'll be able to at the end.\n", sep = ""
+        "If you want to change your inputs, you'll be able to at the end.\n",
+        sep = ""
     )
 
     message_background_ordered <- paste(
@@ -37,7 +39,8 @@ simulate_background_interactive <- function() {
         "    Window size - length, width and height (e.g. 100 x 100 x 100)\n",
         "    Number of cells (e.g. 10000 cells)\n",
         "    Amount of jitter (choose to give a bit or a lot of randomness)\n\n",
-        "If you want to change your inputs, you'll be able to at the end.\n", sep = ""
+        "If you want to change your inputs, you'll be able to at the end.\n",
+        sep = ""
     )
 
     message_mixing <- paste("Would you like to MIX the background cells with chosen cell types randomly?\n")
@@ -60,7 +63,7 @@ simulate_background_interactive <- function() {
             }
 
             # Try converting to numeric
-            integer_value <- tryCatch({as.numeric(user_input)}, error = function(e) NA)
+            integer_value <- tryCatch({ as.numeric(user_input) }, error = function(e) NA)
 
             # Non-numeric input
             if (is.na(integer_value)) {
@@ -145,13 +148,15 @@ simulate_background_interactive <- function() {
 
     get_positive_numeric_input <- function(parameter) {
 
-        prompt <- paste("Enter a positive numeric value for the ", parameter, ": ", sep = "")
+        prompt <- paste(
+            "Enter a positive numeric value for the ", parameter, ": ", sep = ""
+        )
 
         valid_input <- FALSE
         while (!valid_input) {
             user_input <- readline(prompt = prompt)
             # Try converting to numeric
-            positive_numeric_value <- tryCatch({as.numeric(user_input)}, error = function(e) NA)
+            positive_numeric_value <- tryCatch({ as.numeric(user_input) }, error = function(e) NA)
 
             # Non-numeric input
             if (is.na(positive_numeric_value)) {
@@ -212,7 +217,8 @@ simulate_background_interactive <- function() {
             upper
         ) {
 
-            prompt <- paste("Enter a numeric value between ", lower, " and ", upper, " for the ", parameter, ": ", sep = "")
+            prompt <- paste(
+                "Enter a numeric value between ", lower, " and ", upper, " for the ", parameter, ": ", sep = "")
 
             valid_input <- FALSE
             while (!valid_input) {
@@ -226,7 +232,11 @@ simulate_background_interactive <- function() {
                 }
                 # Out of bounds input
                 else if (numeric_value < lower || numeric_value > upper) {
-                    message("Out of bounds input. Please a number between ", lower, " and ", upper, ".", sep = "")
+                    message(
+                        "Out of bounds input. ",
+                        "Please a number between ", lower, " and ", upper, ".",
+                        sep = ""
+                    )
                 }
                 # Should be correct
                 else {
@@ -262,7 +272,9 @@ simulate_background_interactive <- function() {
         message(message_get_cell_types)
         while (user_input != "stop") {
 
-            user_input <- readline(prompt = "Enter a cell type, or enter 'stop': ")
+            user_input <- readline(
+                prompt = "Enter a cell type, or enter 'stop': "
+            )
 
             ## Ignore if user enters a blank string
             if (user_input == "") {
@@ -280,7 +292,10 @@ simulate_background_interactive <- function() {
             }
             ## User wants to stop
             else {
-                message("Your cell types chosen are: ", paste(cell_types, collapse = ", "))
+                message(
+                    "Your cell types chosen are: ",
+                    paste(cell_types, collapse = ", ")
+                )
 
                 ## Allow user to re-choose cell types
                 message("Would like to re-choose these cell types?\n")
@@ -297,7 +312,10 @@ simulate_background_interactive <- function() {
         cell_proportions <- c()
         max_proportion <- 1
         i <- 1
-        message("For each cell type, choose their proportion in the simulation. They must add to 1.\n")
+        message(
+            "For each cell type, choose their proportion in the simulation. ",
+            "They must add to 1.\n"
+        )
         while (i <= length(cell_types)) {
 
             ## For the last cell type, we can figure out what the cell proportion must be
@@ -307,7 +325,11 @@ simulate_background_interactive <- function() {
             }
             ## Add inputted cell proportion to cell_proportions vector
             else {
-                cell_proportion <- get_numeric_between_input(paste("cell proportion of", cell_types[i], "cells"), 0, max_proportion)
+                cell_proportion <- get_numeric_between_input(
+                    paste("cell proportion of", cell_types[i], "cells"),
+                    0,
+                    max_proportion
+                )
                 cell_proportions <- c(cell_proportions, cell_proportion)
                 max_proportion <- 1 - sum(cell_proportions)
                 message("Cell proportion for ", cell_types[i], " is ", cell_proportion)
@@ -327,7 +349,8 @@ simulate_background_interactive <- function() {
                 fig <- plot_cells3D(simulated_spe)
                 methods::show(fig)
 
-                if (length(cell_types) == 1) break # If there is only one cell type, proportion is always 1
+                # If there is only one cell type, proportion is always 1
+                if (length(cell_types) == 1) break
 
                 ## Allow user to re-choose cell proportions
                 message("Would like to re-choose these cell proportions?\n")
@@ -336,7 +359,11 @@ simulate_background_interactive <- function() {
                     cell_proportions <- c()
                     max_proportion <- 1
                     i <- 1
-                    message("For each cell type, choose their proportion in the simulation. They must add to 1.\n")
+                    message(
+                        "For each cell type, ",
+                        "choose their proportion in the simulation. ",
+                        "They must add to 1.\n"
+                    )
                 }
             }
         }

@@ -4,14 +4,14 @@
 #'     cell clusters in a 3D tissue. The function will ask you for your
 #'     inputs, for which the user can enter them in the console.
 #'
-#' @param simulated_spe A SpatialExperiment object containing 3D spatial information
-#'     for the cells. The intended input should be generated using the output of
-#'     simulate_background_interactive or simulate_cluster_interactive, however,
-#'     any of the simulate_* functions should work. This is because the metadata
-#'     of the SpatialExperiment object needs to already contain spaSim3D
-#'     specific data relating to the background of the SpatialExperiment object,
-#'     and any clusters. Defaults to NULL, although, a valid spaSim3D
-#'     SpatialExperiment object is required.
+#' @param simulated_spe A SpatialExperiment object containing 3D spatial
+#'     information for the cells. The intended input should be generated using
+#'     the output of simulate_background_interactive or
+#'     simulate_cluster_interactive, however, any of the simulate_* functions
+#'     should work. This is because the metadata of the SpatialExperiment object
+#'     needs to already contain spaSim3D specific data relating to the
+#'     background of the SpatialExperiment object, and any clusters. Defaults to
+#'     NULL, although, a valid spaSim3D SpatialExperiment object is required.
 #'
 #' @return A 3D SpatialExperiment object with the new cell clusters.
 #'
@@ -307,8 +307,14 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
         }
 
         ## Display the cell types currently found in simulated_spe to the user
-        current_cell_types <- setdiff(unique(simulated_spe[["Cell.Type"]]), temp_cell_type)
-        message("Your data currently has the following cell types:\n", paste(current_cell_types, collapse = ", "))
+        current_cell_types <- setdiff(
+            unique(simulated_spe[["Cell.Type"]]),
+            temp_cell_type
+        )
+        message(
+            "Your data currently has the following cell types:\n",
+            paste(current_cell_types, collapse = ", ")
+        )
 
         ## Get cell types from user
         cell_types <- c()
@@ -334,13 +340,20 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
             }
             ## User wants to stop
             else {
-                message("Your cell types chosen are: ", paste(cell_types, collapse = ", "))
+                message(
+                    "Your cell types chosen are: ",
+                    paste(cell_types, collapse = ", ")
+                )
 
                 ## Allow user to re-choose cell types
                 message("Would like to re-choose these cell types?\n")
                 user_input_y_or_n <- get_y_or_n_input()
                 if (user_input_y_or_n == "y") {
-                    message("Your data currently has the following cell types:\n", paste(current_cell_types, collapse = ", "), "\n")
+                    message(
+                        "Your data currently has the following cell types:\n",
+                        paste(current_cell_types, collapse = ", "),
+                        "\n"
+                    )
                     cell_types <- c()
                     message(message_get_cell_types)
                     user_input <- ""
@@ -353,7 +366,10 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
         cell_proportions <- c()
         max_proportion <- 1
         i <- 1
-        message("For each cell type, choose their proportion in the simulation. They must add to 1.\n")
+        message(
+            "For each cell type, choose their proportion in the simulation. ",
+            "They must add to 1.\n"
+        )
         while (i <= length(cell_types)) {
 
             ## For the last cell type, we can figure out what the cell proportion must be
@@ -374,12 +390,22 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
                 properties[[1]][[cell_proportion_option]] <- cell_proportions
 
                 ## Convert spe object to data frame
-                df <- data.frame(spatialCoords(simulated_spe), "Cell.Type" = simulated_spe[["Cell.Type"]])
+                df <- data.frame(
+                    spatialCoords(simulated_spe),
+                    "Cell.Type" = simulated_spe[["Cell.Type"]]
+                )
 
                 ## Just change the cell type of the temp_cell_type, no need to actually re-simulate
-                df[["Cell.Type"]] <- ifelse(df[["Cell.Type"]] == temp_cell_type,
-                                            sample(cell_types, size = length(df[["Cell.Type"]]), replace = TRUE, prob = cell_proportions),
-                                            df[["Cell.Type"]])
+                df[["Cell.Type"]] <- ifelse(
+                    df[["Cell.Type"]] == temp_cell_type,
+                    sample(
+                        cell_types,
+                        size = length(df[["Cell.Type"]]),
+                        replace = TRUE,
+                        prob = cell_proportions
+                    ),
+                    df[["Cell.Type"]]
+                )
 
                 # Add Cell.ID column to data frame
                 df$Cell.ID <- paste("Cell", seq(nrow(df)), sep = "_")

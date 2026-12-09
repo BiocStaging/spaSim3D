@@ -27,18 +27,22 @@
 #'
 #' @examples
 #' # Simulate background
-#' bg_r <- simulate_random_background_cells3D(n_cells = 10000,
-#'                                            length = 100,
-#'                                            width = 100,
-#'                                            height = 100,
-#'                                            minimum_distance_between_cells = 0.5,
-#'                                            background_cell_type = "Others",
-#'                                            plot_image = TRUE)
+#' bg_r <- simulate_random_background_cells3D(
+#'     n_cells = 10000,
+#'     length = 100,
+#'     width = 100,
+#'     height = 100,
+#'     minimum_distance_between_cells = 0.5,
+#'     background_cell_type = "Others",
+#'     plot_image = TRUE
+#' )
 #'
 #' # Re-plotting so it shows in GitHub pages
-#' plot_cells3D(bg_r,
-#'              plot_cell_types = "Others",
-#'              plot_colours = "lightgray")
+#' plot_cells3D(
+#'     bg_r,
+#'     plot_cell_types = "Others",
+#'     plot_colours = "lightgray"
+#' )
 #'
 #' @export
 
@@ -63,7 +67,9 @@ simulate_random_background_cells3D <- function(
         "plot_image" = plot_image
     )
     input_parameter_check_value <- check_input_parameters(input_parameters)
-    if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+    if (!is.logical(input_parameter_check_value)) {
+        stop(input_parameter_error_message(input_parameter_check_value))
+    }
 
     # Need to over-sample as cells which are too close will be removed later
     n_cells_inflated <- n_cells * 2
@@ -86,11 +92,15 @@ simulate_random_background_cells3D <- function(
         sort = FALSE
     )
 
-    # For each cell, get all other cells which were within 'minimum_distance_between_cells'
+    # For each cell, get all other cells which were within
+    # 'minimum_distance_between_cells'
     spatial_df_distances_ids <- spatial_df_distances$id
 
     # Filter out zero length cells
-    spatial_df_distances_ids <- Filter(function(x) length(x) != 0, spatial_df_distances_ids)
+    spatial_df_distances_ids <- Filter(
+        function(x) length(x) != 0,
+        spatial_df_distances_ids
+    )
 
     # Get integer labels for the remaining cells
     spatial_df_distances_ids_names <- as.integer(names(spatial_df_distances_ids))
@@ -100,7 +110,9 @@ simulate_random_background_cells3D <- function(
     for (i in seq_len(length(spatial_df_distances_ids))) {
         cells_too_close <- spatial_df_distances_ids[[i]]
 
-        if (cells_chosen[spatial_df_distances_ids_names[i]]) cells_chosen[cells_too_close] <- FALSE
+        if (cells_chosen[spatial_df_distances_ids_names[i]]) {
+            cells_chosen[cells_too_close] <- FALSE
+        }
     }
 
     spatial_df <- spatial_df[cells_chosen, ]
@@ -110,7 +122,9 @@ simulate_random_background_cells3D <- function(
         spatial_df <- dplyr::sample_n(spatial_df, n_cells)
     }
     else {
-        warning("The number of cells in your object could not reach the desired number of cells, consider lowering the number of cells, the minimum distance between cells, or increasing length, width or height.")
+        warning(
+            "The number of cells in your object could not reach the desired number of cells,\n",
+            "consider lowering the number of cells, the minimum distance between cells, or increasing length, width or height.")
     }
 
     # Add Cell.Type and Cell.ID

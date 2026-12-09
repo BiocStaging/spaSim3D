@@ -42,24 +42,28 @@
 #'
 #' @examples
 #' # Simulate background
-#' bg_r <- simulate_random_background_cells3D(n_cells = 10000,
-#'                                            length = 100,
-#'                                            width = 100,
-#'                                            height = 100,
-#'                                            minimum_distance_between_cells = 0.5,
-#'                                            background_cell_type = "Others",
-#'                                            plot_image = FALSE)
+#' bg_r <- simulate_random_background_cells3D(
+#'     n_cells = 10000,
+#'     length = 100,
+#'     width = 100,
+#'     height = 100,
+#'     minimum_distance_between_cells = 0.5,
+#'     background_cell_type = "Others",
+#'     plot_image = FALSE
+#' )
 #'
 #' # Simulate cluster
-#' ellipsoid_cluster <- simulate_ellipsoid_cluster(bg_r,
-#'                                                 cluster_properties = list(
-#'                                                   shape = "ellipsoid",
-#'                                                   cluster_cell_types = c("Tumour", "Immune", "Others"),
-#'                                                   cluster_cell_proportions = c(0.65, 0.3, 0.05),
-#'                                                   radii = c(15, 20, 25),
-#'                                                   centre_loc = c(70, 70, 70),
-#'                                                   axes_rotation = c(0, 0, 0)
-#'                                                 ))
+#' ellipsoid_cluster <- simulate_ellipsoid_cluster(
+#'     bg_r,
+#'     cluster_properties = list(
+#'         shape = "ellipsoid",
+#'         cluster_cell_types = c("Tumour", "Immune", "Others"),
+#'         cluster_cell_proportions = c(0.65, 0.3, 0.05),
+#'         radii = c(15, 20, 25),
+#'         centre_loc = c(70, 70, 70),
+#'         axes_rotation = c(0, 0, 0)
+#'     )
+#' )
 #' # Plot
 #' plot_cells3D(ellipsoid_cluster)
 #'
@@ -74,7 +78,9 @@ simulate_ellipsoid_cluster <- function(
     input_parameters <- cluster_properties
     input_parameters[["spe"]] <- spe
     input_parameter_check_value <- check_input_parameters(input_parameters)
-    if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+    if (!is.logical(input_parameter_check_value)) {
+        stop(input_parameter_error_message(input_parameter_check_value))
+    }
 
     # Get ellipsoid properties
     cluster_cell_types <- cluster_properties$cluster_cell_types
@@ -87,7 +93,8 @@ simulate_ellipsoid_cluster <- function(
     alpha <- cluster_properties$axes_rotation[2] * (pi/180) # rotation in y-axis
     beta  <- cluster_properties$axes_rotation[3] * (pi/180) # rotation in z-axis
 
-    # Get rotation matrices for rotation in the y-z plane (T2), x-z plane (T3) and x-y plane (T4)
+    # Get rotation matrices for rotation in the y-z plane (T2), x-z plane (T3)
+    # and x-y plane (T4)
     T1 <- matrix(
         data = c(
             1, 0, 0,
@@ -132,12 +139,22 @@ simulate_ellipsoid_cluster <- function(
         (x / x_radius)^2 +
             (y / y_radius)^2 +
             (z / z_radius)^2 <= 1,
-        sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
+        sample(
+            cluster_cell_types,
+            size = ncol(spe),
+            replace = TRUE,
+            prob = cluster_cell_proportions
+        ),
         spe[["Cell.Type"]]
     )
 
     # Update current meta data
-    if (is.null(cluster_properties$cluster_type)) cluster_properties <- append(list(cluster_type = "regular"), cluster_properties)
+    if (is.null(cluster_properties$cluster_type)) {
+        cluster_properties <- append(
+            list(cluster_type = "regular"),
+            cluster_properties
+        )
+    }
     spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- cluster_properties
 
     return(spe)

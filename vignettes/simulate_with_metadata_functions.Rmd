@@ -65,7 +65,8 @@ cluster_metadata <- spe_metadata_cluster_template(
     original_spe_metadata = cluster_metadata
 )
 
-# This will be cluster_3 in the metadata -  a cylinder surrounded by a double ring
+# This will be cluster_3 in the metadata -  a cylinder surrounded by a double 
+# ring
 cluster_metadata <- spe_metadata_cluster_template(
     cluster_type = "double ring", 
     shape = "cylinder", 

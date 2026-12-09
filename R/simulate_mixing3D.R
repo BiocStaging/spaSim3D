@@ -35,26 +35,32 @@
 #'
 #' @examples
 #' # Simulate background
-#' bg_o <- simulate_ordered_background_cells3D(n_cells = 10000,
-#'                                             length = 100,
-#'                                             width = 100,
-#'                                             height = 100,
-#'                                             jitter_proportion = 0,
-#'                                             background_cell_type = "Others",
-#'                                             plot_image = FALSE)
+#' bg_o <- simulate_ordered_background_cells3D(
+#'     n_cells = 10000,
+#'     length = 100,
+#'     width = 100,
+#'     height = 100,
+#'     jitter_proportion = 0,
+#'     background_cell_type = "Others",
+#'     plot_image = FALSE
+#' )
 #'
 #' # Simulate mixing
-#' bg_mix <- simulate_mixing3D(bg_o,
-#'                             cell_types = c("Others", "Immune", "Tumour"),
-#'                             cell_proportions = c(0.5, 0.25, 0.25),
-#'                             plot_image = TRUE,
-#'                             plot_cell_types = c("Others", "Immune", "Tumour"),
-#'                             plot_colours = c("lightgray", "skyblue", "orange"))
+#' bg_mix <- simulate_mixing3D(
+#'     bg_o,
+#'     cell_types = c("Others", "Immune", "Tumour"),
+#'     cell_proportions = c(0.5, 0.25, 0.25),
+#'     plot_image = TRUE,
+#'     plot_cell_types = c("Others", "Immune", "Tumour"),
+#'     plot_colours = c("lightgray", "skyblue", "orange")
+#' )
 #'
 #' # Re-plotting so it shows in GitHub pages
-#' plot_cells3D(bg_mix,
-#'              plot_cell_types = c("Others", "Immune", "Tumour"),
-#'              plot_colours = c("lightgray", "skyblue", "orange"))
+#' plot_cells3D(
+#'     bg_mix,
+#'     plot_cell_types = c("Others", "Immune", "Tumour"),
+#'     plot_colours = c("lightgray", "skyblue", "orange")
+#' )
 #'
 #' @export
 
@@ -75,10 +81,17 @@ simulate_mixing3D <- function(
         "plot_image" = plot_image
     )
     input_parameter_check_value <- check_input_parameters(input_parameters)
-    if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+    if (!is.logical(input_parameter_check_value)) {
+        stop(input_parameter_error_message(input_parameter_check_value))
+    }
 
     # Apply mixing
-    spe[["Cell.Type"]] <- sample(cell_types, size = ncol(spe), replace = TRUE, prob = cell_proportions)
+    spe[["Cell.Type"]] <- sample(
+        cell_types,
+        size = ncol(spe),
+        replace = TRUE,
+        prob = cell_proportions
+    )
 
     spe@metadata[["simulation"]][["background"]][["cell_types"]] <- cell_types
     spe@metadata[["simulation"]][["background"]][["cell_proportions"]] <- cell_proportions

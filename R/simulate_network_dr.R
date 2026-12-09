@@ -67,31 +67,35 @@
 #'
 #' @examples
 #' # Simulate background
-#' bg_r <- simulate_random_background_cells3D(n_cells = 10000,
-#'                                            length = 100,
-#'                                            width = 100,
-#'                                            height = 100,
-#'                                            minimum_distance_between_cells = 0.5,
-#'                                            background_cell_type = "Others",
-#'                                            plot_image = FALSE)
+#' bg_r <- simulate_random_background_cells3D(
+#'     n_cells = 10000,
+#'     length = 100,
+#'     width = 100,
+#'     height = 100,
+#'     minimum_distance_between_cells = 0.5,
+#'     background_cell_type = "Others",
+#'     plot_image = FALSE
+#' )
 #'
 #' # Simulate cluster
-#' network_dr_cluster <- simulate_network_dr(bg_r,
-#'                                           dr_properties = list(
-#'                                             shape = "network",
-#'                                             cluster_cell_types = c("Tumour"),
-#'                                             cluster_cell_proportions = c(1),
-#'                                             n_edges = 15,
-#'                                             width = 5,
-#'                                             centre_loc = c(50, 50, 50),
-#'                                             radius = 50,
-#'                                             inner_ring_cell_types = c("Endothelial"),
-#'                                             inner_ring_cell_proportions = c(1),
-#'                                             inner_ring_width = 2,
-#'                                             outer_ring_cell_types = c("Immune"),
-#'                                             outer_ring_cell_proportions = c(1),
-#'                                             outer_ring_width = 2
-#'                                           ))
+#' network_dr_cluster <- simulate_network_dr(
+#'     bg_r,
+#'     dr_properties = list(
+#'         shape = "network",
+#'         cluster_cell_types = c("Tumour"),
+#'         cluster_cell_proportions = c(1),
+#'         n_edges = 15,
+#'         width = 5,
+#'         centre_loc = c(50, 50, 50),
+#'         radius = 50,
+#'         inner_ring_cell_types = c("Endotheli
+#'         inner_ring_cell_proportions = c(1),
+#'         inner_ring_width = 2,
+#'         outer_ring_cell_types = c("Immune"),
+#'         outer_ring_cell_proportions = c(1),
+#'         outer_ring_width = 2
+#'     )
+#' )
 #' # Plot
 #' plot_cells3D(network_dr_cluster)
 #'
@@ -106,7 +110,9 @@ simulate_network_dr <- function(
     input_parameters <- dr_properties
     input_parameters[["spe"]] <- spe
     input_parameter_check_value <- check_input_parameters(input_parameters)
-    if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+    if (!is.logical(input_parameter_check_value)) {
+        stop(input_parameter_error_message(input_parameter_check_value))
+    }
 
     # Get network double ring properties
     cluster_cell_types <- dr_properties$cluster_cell_types
@@ -122,14 +128,20 @@ simulate_network_dr <- function(
     outer_ring_cell_proportions <- dr_properties$outer_ring_cell_proportions
     outer_ring_width <- dr_properties$outer_ring_width
 
-    # Number of vertices is always one more than the number of edges for the MST will we make
+    # Number of vertices is always one more than the number of edges for the MST
+    # we will make
     n_vertices <- n_edges + 1
 
-    ## Generate n_vertices random points with coords inside a sphere with given radius and centre loc.
-    # Starting with 1000 points inside a cube should be a good enough buffer, unless the user wants more than 1000 edges...
+    ## Generate n_vertices random points with coords inside a sphere with given
+    ## radius and centre loc.
+    # Starting with 1000 points inside a cube should be a good enough buffer,
+    # unless the user wants more than 1000 edges...
     # Let's stop them from inputting more than 99
     max_edges <- 99
-    if (n_edges > max_edges) stop("Only networks with less than 100 edges can be simulated.")
+    if (n_edges > max_edges) {
+        stop("Only networks with less than 100 edges can be simulated.")
+
+    }
     random_coords <- data.frame(
         x = runif(1000, centre_loc[1] - radius, centre_loc[1] + radius),
         y = runif(1000, centre_loc[2] - radius, centre_loc[2] + radius),
@@ -152,7 +164,8 @@ simulate_network_dr <- function(
     adj_mat <- -1 * apcluster::negDistMat(random_coords)
 
     ## Use prim's algorithm to get edges (i.e. the cells connected by each edge)
-    # Input is the adjacency matrix of the graph (i.e. output from -1 * apcluster::negDistMat(df of coords))
+    # Input is the adjacency matrix of the graph
+    # (i.e. output from -1 * apcluster::negDistMat(df of coords))
     prims_algorithm <- function(graph) {
 
         # Number of vertices is number of points
@@ -162,14 +175,16 @@ simulate_network_dr <- function(
         selected <- rep(FALSE, num_vertices)
         selected[1] <- TRUE
 
-        # Create tree_edge matrix. Currently zero, each row represents the two vertices the edge joins
+        # Create tree_edge matrix.
+        # Currently zero, each row represents the two vertices the edge joins
         tree_edges <- matrix(
             0,
             nrow = num_vertices - 1,
             ncol = 2
         )
 
-        # Iterate until we select enough edges (one less than the number of vertices for a MST)
+        # Iterate until we select enough edges
+        # (one less than the number of vertices for a MST)
         num_edges <- 0
         while (num_edges < num_vertices - 1) {
             # Set initial temp values for weight and vertex
@@ -182,7 +197,8 @@ simulate_network_dr <- function(
                 # Found a currently selected vertex
                 if (selected[i] == TRUE) {
 
-                    # Iterate through each unselected vertex and find the nearest one
+                    # Iterate through each unselected vertex and find the
+                    # nearest one
                     for (j in seq(num_vertices)) {
                         if (!selected[j] && graph[i, j] < min_weight) {
                             min_weight <- graph[i, j]
@@ -212,7 +228,8 @@ simulate_network_dr <- function(
         # Set the initial depth of each tree_edge to be NA.
         tree_edges$depth <- NA
 
-        # Get vertices on the 'outskirts' of MST (leaf_vertices which have a depth of 1)
+        # Get vertices on the 'outskirts' of MST
+        # (leaf_vertices which have a depth of 1)
         tree_vertices <- c(tree_edges[ , 1], tree_edges[ , 2])
         leaf_vertices <- as.numeric(names(table(tree_vertices))[table(tree_vertices) == 1])
 
@@ -257,7 +274,8 @@ simulate_network_dr <- function(
     for (i in seq(n_edges)) {
         start_loc <- as.numeric(random_coords[tree_edges[i, "vertex1"], ])
         end_loc <- as.numeric(random_coords[tree_edges[i, "vertex2"], ])
-        curr_width <- (1 - 0.10 * (max_depth - tree_edges[i, "depth"])) * width # 10% decrease with each depth
+        # 10% decrease with each depth
+        curr_width <- (1 - 0.10 * (max_depth - tree_edges[i, "depth"])) * width
 
         # Very unlikely case when width is negative, just ignore these cylinders
         if (width < 0) {
@@ -288,8 +306,11 @@ simulate_network_dr <- function(
 
     # Update current meta data
     metadata <- spe@metadata
-    if (is.null(dr_properties$cluster_type)) dr_properties <- append(list(cluster_type = "double ring"), dr_properties)
-    dr_properties[["cylinders"]] <- network_dr_properties # Include metadata of cylinders used to make up network
+    if (is.null(dr_properties$cluster_type)) {
+        dr_properties <- append(list(cluster_type = "double ring"), dr_properties)
+    }
+    # Include metadata of cylinders used to make up network
+    dr_properties[["cylinders"]] <- network_dr_properties
     metadata[["simulation"]][[paste("cluster", length(metadata[["simulation"]]), sep = "_")]] <- dr_properties
 
     network_spe@metadata <- metadata

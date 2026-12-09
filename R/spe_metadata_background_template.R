@@ -31,9 +31,11 @@
 #' spe_background <- simulate_spe_metadata3D(bg_metadata)
 #'
 #' # Re-plotting so it shows in GitHub pages
-#' plot_cells3D(spe_background,
-#'              plot_cell_types = "Others",
-#'              plot_colours = "lightgray")
+#' plot_cells3D(
+#'     spe_background,
+#'     plot_cell_types = "Others",
+#'     plot_colours = "lightgray"
+#' )
 #'
 #' @export
 
@@ -75,12 +77,18 @@ spe_metadata_background_template <- function(
     }
 
 
-    # If original_spe_metadata input is not null, replace its background metadata with new background metadata
-    if (!is.null(original_spe_metadata) && !is.null(original_spe_metadata[["background"]])) {
+    # If original_spe_metadata input is not null,
+    # replace its background metadata with new background metadata
+    if (!is.null(original_spe_metadata) &&
+        !is.null(original_spe_metadata[["background"]])
+    ) {
         original_spe_metadata[["background"]] <- background_metadata
         return(original_spe_metadata)
     }
-    else if (!is.null(original_spe_metadata) && is.null(original_spe_metadata[["background"]])) {
+    else if (
+        !is.null(original_spe_metadata) &&
+        is.null(original_spe_metadata[["background"]])
+    ) {
         original_spe_metadata <- c(background_metadata, original_spe_metadata)
         return(original_spe_metadata)
     }

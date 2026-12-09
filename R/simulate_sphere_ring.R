@@ -47,26 +47,30 @@
 #'
 #' @examples
 #' # Simulate background
-#' bg_r <- simulate_random_background_cells3D(n_cells = 10000,
-#'                                            length = 100,
-#'                                            width = 100,
-#'                                            height = 100,
-#'                                            minimum_distance_between_cells = 0.5,
-#'                                            background_cell_type = "Others",
-#'                                            plot_image = FALSE)
+#' bg_r <- simulate_random_background_cells3D(
+#'     n_cells = 10000,
+#'     length = 100,
+#'     width = 100,
+#'     height = 100,
+#'     minimum_distance_between_cells = 0.5,
+#'     background_cell_type = "Others",
+#'     plot_image = FALSE
+#' )
 #'
 #' # Simulate cluster
-#' sphere_ring_cluster <- simulate_sphere_ring(bg_r,
-#'                                             ring_properties = list(
-#'                                               shape = "sphere",
-#'                                               cluster_cell_types = c("Tumour", "Others"),
-#'                                               cluster_cell_proportions = c(0.95, 0.05),
-#'                                               radius = 20,
-#'                                               centre_loc = c(40, 40, 40),
-#'                                               ring_cell_types = c("Immune", "Others"),
-#'                                               ring_cell_proportions = c(0.85, 0.15),
-#'                                               ring_width = 6
-#'                                             ))
+#' sphere_ring_cluster <- simulate_sphere_ring(
+#'     bg_r,
+#'     ring_properties = list(
+#'         shape = "sphere",
+#'         cluster_cell_types = c("Tumour", "Others"),
+#'         cluster_cell_proportions = c(0.95, 0.05),
+#'         radius = 20,
+#'         centre_loc = c(40, 40, 40),
+#'         ring_cell_types = c("Immune", "Others"),
+#'         ring_cell_proportions = c(0.85, 0.15),
+#'         ring_width = 6
+#'     )
+#' )
 #' # Plot
 #' plot_cells3D(sphere_ring_cluster)
 #'
@@ -81,7 +85,9 @@ simulate_sphere_ring <- function(
     input_parameters <- ring_properties
     input_parameters[["spe"]] <- spe
     input_parameter_check_value <- check_input_parameters(input_parameters)
-    if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+    if (!is.logical(input_parameter_check_value)) {
+        stop(input_parameter_error_message(input_parameter_check_value))
+    }
 
     # Get sphere ring properties
     cluster_cell_types <- ring_properties$cluster_cell_types
@@ -99,7 +105,8 @@ simulate_sphere_ring <- function(
     spe[["Cell.Type"]] <- ifelse(
         (spe_coords$Cell.X.Position - centre_loc[1])^2 +
             (spe_coords$Cell.Y.Position - centre_loc[2])^2 +
-            (spe_coords$Cell.Z.Position - centre_loc[3])^2 <= (radius + ring_width)^2,
+            (spe_coords$Cell.Z.Position - centre_loc[3])^2 <=
+            (radius + ring_width)^2,
         sample(
             ring_cell_types,
             size = ncol(spe),
@@ -124,7 +131,9 @@ simulate_sphere_ring <- function(
     )
 
     # Update current meta data
-    if (is.null(ring_properties$cluster_type)) ring_properties <- append(list(cluster_type = "ring"), ring_properties)
+    if (is.null(ring_properties$cluster_type)) {
+        ring_properties <- append(list(cluster_type = "ring"), ring_properties)
+    }
     spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- ring_properties
 
     return(spe)

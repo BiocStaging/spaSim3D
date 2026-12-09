@@ -27,8 +27,16 @@
 #' bg_metadata <- spe_metadata_background_template("random")
 #'
 #' # Get cluster metadata (using background metadata as background)
-#' cluster_metadata <- spe_metadata_cluster_template("regular", "sphere", bg_metadata)
-#' cluster_metadata <- spe_metadata_cluster_template("ring", "ellipsoid", cluster_metadata)
+#' cluster_metadata <- spe_metadata_cluster_template(
+#'     "regular",
+#'     "sphere",
+#'     bg_metadata
+#' )
+#' cluster_metadata <- spe_metadata_cluster_template(
+#'     "ring",
+#'     "ellipsoid",
+#'     cluster_metadata
+#' )
 #'
 #' # Get spe from cluster metadata
 #' spe_clusters <- simulate_spe_metadata3D(cluster_metadata)
@@ -47,7 +55,9 @@ simulate_spe_metadata3D <- function(
 
     # First element should contain background metadata
     bg_metadata <- spe_metadata[[1]]
-    if (!(is.character(bg_metadata$background_type) && length(bg_metadata$background_type) == 1)) {
+    if (!(is.character(bg_metadata$background_type) &&
+        length(bg_metadata$background_type) == 1)
+    ) {
         stop("background_type parameter found in the metadata background list is not a character.")
     }
 
@@ -102,18 +112,32 @@ simulate_spe_metadata3D <- function(
     for (i in 2:length(spe_metadata)) {
         cluster_metadata <- spe_metadata[[i]]
 
-        if (!(is.character(cluster_metadata$cluster_type) && length(cluster_metadata$cluster_type) == 1)) {
+        if (!(is.character(cluster_metadata$cluster_type) &&
+            length(cluster_metadata$cluster_type) == 1)
+        ) {
             stop("cluster_type parameter found in the metadata cluster list ", i," is not a character.")
         }
 
         if (cluster_metadata$cluster_type == "regular") {
-            spe <- simulate_clusters3D(spe, list(cluster_metadata), plot_image = FALSE)
+            spe <- simulate_clusters3D(
+                spe,
+                list(cluster_metadata),
+                plot_image = FALSE
+            )
         }
         else if (cluster_metadata$cluster_type == "ring") {
-            spe <- simulate_rings3D(spe, list(cluster_metadata), plot_image = FALSE)
+            spe <- simulate_rings3D(
+                spe,
+                list(cluster_metadata),
+                plot_image = FALSE
+            )
         }
         else if (cluster_metadata$cluster_type == "double ring") {
-            spe <- simulate_double_rings3D(spe, list(cluster_metadata), plot_image = FALSE)
+            spe <- simulate_double_rings3D(
+                spe,
+                list(cluster_metadata),
+                plot_image = FALSE
+            )
         }
         else {
             stop("cluster_type parameter must be either 'regular', 'ring' or 'double ring'.")

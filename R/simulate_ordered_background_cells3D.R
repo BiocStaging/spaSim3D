@@ -32,18 +32,22 @@
 #'
 #' @examples
 #' # Simulate background
-#' bg_o <- simulate_ordered_background_cells3D(n_cells = 10000,
-#'                                             length = 100,
-#'                                             width = 100,
-#'                                             height = 100,
-#'                                             jitter_proportion = 0,
-#'                                             background_cell_type = "Others",
-#'                                             plot_image = TRUE)
+#' bg_o <- simulate_ordered_background_cells3D(
+#'     n_cells = 10000,
+#'     length = 100,
+#'     width = 100,
+#'     height = 100,
+#'     jitter_proportion = 0,
+#'     background_cell_type = "Others",
+#'     plot_image = TRUE
+#' )
 #'
 #' # Re-plotting so it shows in GitHub pages
-#' plot_cells3D(bg_o,
-#'              plot_cell_types = "Others",
-#'              plot_colours = "lightgray")
+#' plot_cells3D(
+#'     bg_o,
+#'     plot_cell_types = "Others",
+#'     plot_colours = "lightgray"
+#' )
 #'
 #' @export
 
@@ -68,7 +72,9 @@ simulate_ordered_background_cells3D <- function(
         "plot_image" = plot_image
     )
     input_parameter_check_value <- check_input_parameters(input_parameters)
-    if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+    if (!is.logical(input_parameter_check_value)) {
+        stop(input_parameter_error_message(input_parameter_check_value))
+    }
 
     # Obtain distance between each point using MAGIC formula
     d_cells <- ((sqrt(2) * length * width * height)/n_cells)^(1/3)
@@ -95,23 +101,28 @@ simulate_ordered_background_cells3D <- function(
     else {
         shift <- c(rep(c(rep(0, n_rows), rep(d_cells/2, n_rows)), n_cols/2), rep(0, n_rows))
     }
-    rows <- rows + c(shift, rep(0, n_rows * n_cols)) # Shift each even row by d_cells/2 right
+    # Shift each even row by d_cells/2 right
+    rows <- rows + c(shift, rep(0, n_rows * n_cols))
 
-    # Step 2. For every even sheet, odd rows shift d_cells/2 right, all rows shift d_cells/(2*sqrt(3)) up
+    # Step 2. For every even sheet:
+    # odd rows shift d_cells/2 right, all rows shift d_cells/(2*sqrt(3)) up
     if (n_cols %% 2 == 0) {
         shift <- rep(c(rep(d_cells/2, n_rows), rep(0, n_rows)), n_cols/2)
     }
     else {
         shift <- c(rep(c(rep(d_cells/2, n_rows), rep(0, n_rows)), n_cols/2), rep(d_cells/2, n_rows))
     }
-    rows <- rows + c(rep(0, n_rows * n_cols), shift) # Shift each odd row by d_cells/2 right
-    cols <- cols + rep(c(0, d_cells/(2 * sqrt(3))), each = n_rows * n_cols) # Shift all rows by d_cells/(2*sqrt(3)) up
+    # Shift each odd row by d_cells/2 right
+    rows <- rows + c(rep(0, n_rows * n_cols), shift)
+    # Shift all rows by d_cells/(2*sqrt(3)) up
+    cols <- cols + rep(c(0, d_cells/(2 * sqrt(3))), each = n_rows * n_cols)
 
     # Get total number of cells (should be roughly equal to n_cells)
     n_total <- n_rows * n_cols * n_lays
 
     # Add randomness to the location of the cells
-    jitter <- jitter_proportion * d_cells # Jitter is proportional to distance between points in hexagonal grid
+    # Jitter is proportional to distance between points in hexagonal grid
+    jitter <- jitter_proportion * d_cells
     jitter_row <- runif(n_total, -jitter, jitter)
     jitter_col <- runif(n_total, -jitter, jitter)
     jitter_lay <- runif(n_total, -jitter, jitter)

@@ -36,23 +36,27 @@
 #'
 #' @examples
 #' # Simulate background
-#' bg_r <- simulate_random_background_cells3D(n_cells = 10000,
-#'                                            length = 100,
-#'                                            width = 100,
-#'                                            height = 100,
-#'                                            minimum_distance_between_cells = 0.5,
-#'                                            background_cell_type = "Others",
-#'                                            plot_image = FALSE)
+#' bg_r <- simulate_random_background_cells3D(
+#'     n_cells = 10000,
+#'     length = 100,
+#'     width = 100,
+#'     height = 100,
+#'     minimum_distance_between_cells = 0.5,
+#'     background_cell_type = "Others",
+#'     plot_image = FALSE
+#' )
 #'
 #' # Simulate cluster
-#' sphere_cluster <- simulate_sphere_cluster(bg_r,
-#'                                           cluster_properties = list(
-#'                                             shape = "sphere",
-#'                                             cluster_cell_types = c("Tumour", "Immune", "Others"),
-#'                                             cluster_cell_proportions = c(0.55, 0.4, 0.05),
-#'                                             radius = 25,
-#'                                             centre_loc = c(40, 40, 40)
-#'                                           ))
+#' sphere_cluster <- simulate_sphere_cluster(
+#'     bg_r,
+#'     cluster_properties = list(
+#'         shape = "sphere",
+#'         cluster_cell_types = c("Tumour", "Immune", "Others"),
+#'          cluster_cell_proportions = c(0.55, 0.4, 0.05),
+#'          radius = 25,
+#'          centre_loc = c(40, 40, 40)
+#'     )
+#' )
 #' # Plot
 #' plot_cells3D(sphere_cluster)
 #'
@@ -67,7 +71,9 @@ simulate_sphere_cluster <- function(
     input_parameters <- cluster_properties
     input_parameters[["spe"]] <- spe
     input_parameter_check_value <- check_input_parameters(input_parameters)
-    if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+    if (!is.logical(input_parameter_check_value)) {
+        stop(input_parameter_error_message(input_parameter_check_value))
+    }
 
     # Get sphere properties
     cluster_cell_types <- cluster_properties$cluster_cell_types
@@ -91,7 +97,9 @@ simulate_sphere_cluster <- function(
     )
 
     # Update current meta data
-    if (is.null(cluster_properties$cluster_type)) cluster_properties <- append(list(cluster_type = "regular"), cluster_properties)
+    if (is.null(cluster_properties$cluster_type)) {
+        cluster_properties <- append(list(cluster_type = "regular"), cluster_properties)
+    }
     spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- cluster_properties
 
     return(spe)

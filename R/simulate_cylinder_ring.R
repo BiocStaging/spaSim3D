@@ -50,27 +50,31 @@
 #'
 #' @examples
 #' # Simulate background
-#' bg_r <- simulate_random_background_cells3D(n_cells = 10000,
-#'                                            length = 100,
-#'                                            width = 100,
-#'                                            height = 100,
-#'                                            minimum_distance_between_cells = 0.5,
-#'                                            background_cell_type = "Others",
-#'                                            plot_image = FALSE)
+#' bg_r <- simulate_random_background_cells3D(
+#'     n_cells = 10000,
+#'     length = 100,
+#'     width = 100,
+#'     height = 100,
+#'     minimum_distance_between_cells = 0.5,
+#'     background_cell_type = "Others",
+#'     plot_image = FALSE
+#' )
 #'
 #' # Simulate cluster
-#' cylinder_ring_cluster <- simulate_cylinder_ring(bg_r,
-#'                                                 ring_properties = list(
-#'                                                   shape = "cylinder",
-#'                                                   cluster_cell_types = c("Endothelial", "Others"),
-#'                                                   cluster_cell_proportions = c(0.95, 0.05),
-#'                                                   radius = 10,
-#'                                                   start_loc = c(0, 0, 0),
-#'                                                   end_loc = c(20, 20, 100),
-#'                                                   ring_cell_types = c("Immune1", "Others"),
-#'                                                   ring_cell_proportions = c(0.85, 0.15),
-#'                                                   ring_width = 5
-#'                                                 ))
+#' cylinder_ring_cluster <- simulate_cylinder_ring(
+#'     bg_r,
+#'     ring_properties = list(
+#'         shape = "cylinder",
+#'         cluster_cell_types = c("Endothelial", "Others"),
+#'         cluster_cell_proportions = c(0.95, 0.05),
+#'         radius = 10,
+#'         start_loc = c(0, 0, 0),
+#'         end_loc = c(20, 20, 100),
+#'         ring_cell_types = c("Immune1", "Others"),
+#'         ring_cell_proportions = c(0.85, 0.15),
+#'         ring_width = 5
+#'     )
+#' )
 #' # Plot
 #' plot_cells3D(cylinder_ring_cluster)
 #'
@@ -85,7 +89,9 @@ simulate_cylinder_ring <- function(
     input_parameters <- ring_properties
     input_parameters[["spe"]] <- spe
     input_parameter_check_value <- check_input_parameters(input_parameters)
-    if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+    if (!is.logical(input_parameter_check_value)) {
+        stop(input_parameter_error_message(input_parameter_check_value))
+    }
 
     # Get cylinder ring properties
     cluster_cell_types <- ring_properties$cluster_cell_types
@@ -98,7 +104,9 @@ simulate_cylinder_ring <- function(
     ring_width <- ring_properties$ring_width
 
     ## Check if start and end coordinates of the cylinder are the same
-    if (identical(start_loc, end_loc)) warning("Start and end coordinates of the cylinder are the same.")
+    if (identical(start_loc, end_loc)) {
+        warning("Start and end coordinates of the cylinder are the same.")
+    }
 
     ## Change cell types in the cylinder cluster
     spe_coords <- SpatialExperiment::spatialCoords(spe)
@@ -116,22 +124,51 @@ simulate_cylinder_ring <- function(
     # Start with cells in ring
     spe[["Cell.Type"]] <- ifelse(
         (
-            !(identical(start_loc, end_loc)) & # Start and end coordinates of the cylinder are the same
-                rowSums(sweep(spe_coords, 2, v1, "*")) >= d1 & rowSums(sweep(spe_coords, 2, v1, "*")) <= d2 # Cell must be between the planes
+            # Start and end coordinates of the cylinder are the same
+            !(identical(start_loc, end_loc)) &
+                # Cell must be between the planes
+                rowSums(sweep(spe_coords, 2, v1, "*")) >= d1 &
+                rowSums(sweep(spe_coords, 2, v1, "*")) <= d2
         ) &
-            (((v1[2]*v2[ , 3] - v1[3]*v2[ , 2])^2 + (v1[1]*v2[ , 3] - v1[3]*v2[ , 1])^2 + (v1[1]*v2[ , 2] - v1[2]*v2[ , 1])^2) / (v1[1]^2 + v1[2]^2 + v1[3]^2) <= (radius + ring_width)^2), # Cell must be close enough to the cylinder line
-        sample(ring_cell_types, size = ncol(spe), replace = TRUE, prob = ring_cell_proportions),
+            # Cell must be close enough to the cylinder line
+            (
+                ((v1[2]*v2[ , 3] - v1[3]*v2[ , 2])^2 +
+                    (v1[1]*v2[ , 3] - v1[3]*v2[ , 1])^2 +
+                    (v1[1]*v2[ , 2] - v1[2]*v2[ , 1])^2
+                ) / (v1[1]^2 + v1[2]^2 + v1[3]^2) <=
+                    (radius + ring_width)^2
+            ),
+        sample(
+            ring_cell_types,
+            size = ncol(spe),
+            replace = TRUE,
+            prob = ring_cell_proportions
+        ),
         spe[["Cell.Type"]]
     )
 
     # Then do cells in the cluster
     spe[["Cell.Type"]] <- ifelse(
         (
-            !(identical(start_loc, end_loc)) & # Start and end coordinates of the cylinder are the same
-                rowSums(sweep(spe_coords, 2, v1, "*")) >= d1 & rowSums(sweep(spe_coords, 2, v1, "*")) <= d2 # Cell must be between the planes
+            # Start and end coordinates of the cylinder are the same
+            !(identical(start_loc, end_loc)) &
+                # Cell must be between the planes
+                rowSums(sweep(spe_coords, 2, v1, "*")) >= d1 &
+                rowSums(sweep(spe_coords, 2, v1, "*")) <= d2
         ) &
-            (((v1[2]*v2[ , 3] - v1[3]*v2[ , 2])^2 + (v1[1]*v2[ , 3] - v1[3]*v2[ , 1])^2 + (v1[1]*v2[ , 2] - v1[2]*v2[ , 1])^2) / (v1[1]^2 + v1[2]^2 + v1[3]^2) <= radius^2), # Cell must be close enough to the cylinder line
-        sample(cluster_cell_types, size = ncol(spe), replace = TRUE, prob = cluster_cell_proportions),
+            # Cell must be close enough to the cylinder line
+            (
+                ((v1[2]*v2[ , 3] - v1[3]*v2[ , 2])^2 +
+                    (v1[1]*v2[ , 3] - v1[3]*v2[ , 1])^2 +
+                    (v1[1]*v2[ , 2] - v1[2]*v2[ , 1])^2
+                ) / (v1[1]^2 + v1[2]^2 + v1[3]^2) <= radius^2
+            ),
+        sample(
+            cluster_cell_types,
+            size = ncol(spe),
+            replace = TRUE,
+            prob = cluster_cell_proportions
+        ),
         spe[["Cell.Type"]]
     )
 

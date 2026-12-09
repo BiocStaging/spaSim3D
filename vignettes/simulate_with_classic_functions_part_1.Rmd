@@ -55,7 +55,8 @@ random_background <- simulate_random_background_cells3D(
     plot_image = FALSE
 )
 
-# Plot - apparently the plot_image parameter doesn't like to show the plot when knitting to html
+# Plot - apparently the plot_image parameter doesn't like to show the plot when 
+# knitting to html
 # It also doesn't like to plot when I Knit, but it should work for you
 plot_cells3D(
     random_background, 
@@ -135,7 +136,8 @@ to these cell types with a probability equal to the desired proportion of each
 cell type.
 
 ```{r simulate clusters}
-# Use the simulate_clusters3D to simulate numerous and different types of clusters at once.
+# Use the simulate_clusters3D to simulate numerous and different types of 
+# clusters at once.
 # This will simulate a sphere, cylinder and an ellipsoid.
 clusters <- simulate_clusters3D(
     mixed_background,

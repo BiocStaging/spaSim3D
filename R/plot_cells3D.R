@@ -26,8 +26,16 @@
 #' bg_metadata <- spe_metadata_background_template("random")
 #'
 #' # Get cluster metadata (using background metadata as background)
-#' cluster_metadata <- spe_metadata_cluster_template("regular", "sphere", bg_metadata)
-#' cluster_metadata <- spe_metadata_cluster_template("ring", "ellipsoid", cluster_metadata)
+#' cluster_metadata <- spe_metadata_cluster_template(
+#'     "regular",
+#'     "sphere",
+#'     bg_metadata
+#' )
+#' cluster_metadata <- spe_metadata_cluster_template(
+#'     "ring",
+#'     "ellipsoid",
+#'     cluster_metadata
+#' )
 #'
 #' # Get spe from cluster metadata
 #' spe_clusters <- simulate_spe_metadata3D(cluster_metadata, plot_image = FALSE)
@@ -80,17 +88,26 @@ plot_cells3D <- function(
     }
 
     ## Convert spe object to data frame
-    df <- data.frame(SpatialExperiment::spatialCoords(spe), "Cell.Type" = spe[[feature_colname]])
+    df <- data.frame(
+        SpatialExperiment::spatialCoords(spe),
+        "Cell.Type" = spe[[feature_colname]]
+    )
 
     ## If no cell types chosen, use all cell types found in data frame
     if (is.null(plot_cell_types)) {
-        warning("plot_cell_types not specified, all cell types found in the spe object will be used.")
+        warning(
+            "plot_cell_types not specified, all cell types found in the spe ",
+            "object will be used."
+        )
         plot_cell_types <- unique(df[["Cell.Type"]])
     }
     ## If no colours inputted, use viridis (D) palette
     if (is.null(plot_colours)) {
         warning("plot_colours not specified, viridis (D) palette will be used.")
-        plot_colours <- viridis::viridis(n = length(plot_cell_types), option = "D")
+        plot_colours <- viridis::viridis(
+            n = length(plot_cell_types),
+            option = "D"
+        )
     }
     ## User inputs mismatching cell types and colours
     if (length(plot_cell_types) != length(plot_colours)) {
@@ -106,8 +123,11 @@ plot_cells3D <- function(
     }
 
     if (length(unknown_cell_types) != 0) {
-        warning("The following plot_cell_types are not found in the spe object:\n   ",
-            paste(unknown_cell_types, collapse = ", "))
+        warning(
+            "The following plot_cell_types are not found in the spe object:\n",
+            "    ",
+            paste(unknown_cell_types, collapse = ", ")
+        )
         plot_colours <- plot_colours[which(plot_cell_types %in% spe_cell_types)]
         plot_cell_types <- intersect(plot_cell_types, spe_cell_types)
     }

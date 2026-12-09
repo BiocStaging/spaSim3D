@@ -61,29 +61,33 @@
 #'
 #' @examples
 #' # Simulate background
-#' bg_r <- simulate_random_background_cells3D(n_cells = 10000,
-#'                                            length = 100,
-#'                                            width = 100,
-#'                                            height = 100,
-#'                                            minimum_distance_between_cells = 0.5,
-#'                                            background_cell_type = "Others",
-#'                                            plot_image = FALSE)
+#' bg_r <- simulate_random_background_cells3D(
+#'     n_cells = 10000,
+#'     length = 100,
+#'     width = 100,
+#'     height = 100,
+#'     minimum_distance_between_cells = 0.5,
+#'     background_cell_type = "Others",
+#'     plot_image = FALSE
+#' )
 #'
 #' # Simulate cluster
-#' sphere_dr_cluster <- simulate_sphere_dr(bg_r,
-#'                                         dr_properties = list(
-#'                                           shape = "sphere",
-#'                                           cluster_cell_types = c("Tumour", "Others"),
-#'                                           cluster_cell_proportions = c(0.95, 0.05),
-#'                                           radius = 20,
-#'                                           centre_loc = c(40, 40, 40),
-#'                                           inner_ring_cell_types = c("Immune1", "Others"),
-#'                                           inner_ring_cell_proportions = c(0.85, 0.15),
-#'                                           inner_ring_width = 5,
-#'                                           outer_ring_cell_types = c("Immune2"),
-#'                                           outer_ring_cell_proportions = c(1),
-#'                                           outer_ring_width = 3
-#'                                         ))
+#' sphere_dr_cluster <- simulate_sphere_dr(
+#'     bg_r,
+#'     dr_properties = list(
+#'         shape = "sphere",
+#'         cluster_cell_types = c("Tumour", "Others"),
+#'         cluster_cell_proportions = c(0.95, 0.05),
+#'         radius = 20,
+#'         centre_loc = c(40, 40, 40),
+#'         inner_ring_cell_types = c("Immune1", "Others"),
+#'         inner_ring_cell_proportions = c(0.85, 0.15),
+#'         inner_ring_width = 5,
+#'         outer_ring_cell_types = c("Immune2"),
+#'         outer_ring_cell_proportions = c(1),
+#'         outer_ring_width = 3
+#'     )
+#' )
 #' # Plot
 #' plot_cells3D(sphere_dr_cluster)
 #'
@@ -98,7 +102,9 @@ simulate_sphere_dr <- function(
     input_parameters <- dr_properties
     input_parameters[["spe"]] <- spe
     input_parameter_check_value <- check_input_parameters(input_parameters)
-    if (!is.logical(input_parameter_check_value)) stop(input_parameter_error_message(input_parameter_check_value))
+    if (!is.logical(input_parameter_check_value)) {
+        stop(input_parameter_error_message(input_parameter_check_value))
+    }
 
     # Get sphere double ring properties
     cluster_cell_types <- dr_properties$cluster_cell_types
@@ -119,7 +125,8 @@ simulate_sphere_dr <- function(
     spe[["Cell.Type"]] <- ifelse(
         (spe_coords$Cell.X.Position - centre_loc[1])^2 +
             (spe_coords$Cell.Y.Position - centre_loc[2])^2 +
-            (spe_coords$Cell.Z.Position - centre_loc[3])^2 <= (radius + inner_ring_width + outer_ring_width)^2,
+            (spe_coords$Cell.Z.Position - centre_loc[3])^2 <=
+            (radius + inner_ring_width + outer_ring_width)^2,
         sample(
             outer_ring_cell_types,
             size = ncol(spe),
@@ -133,7 +140,8 @@ simulate_sphere_dr <- function(
     spe[["Cell.Type"]] <- ifelse(
         (spe_coords$Cell.X.Position - centre_loc[1])^2 +
             (spe_coords$Cell.Y.Position - centre_loc[2])^2 +
-            (spe_coords$Cell.Z.Position - centre_loc[3])^2 <= (radius + inner_ring_width)^2,
+            (spe_coords$Cell.Z.Position - centre_loc[3])^2 <=
+            (radius + inner_ring_width)^2,
         sample(
             inner_ring_cell_types,
             size = ncol(spe),
@@ -157,7 +165,12 @@ simulate_sphere_dr <- function(
     )
 
     # Update current meta data
-    if (is.null(dr_properties$cluster_type)) dr_properties <- append(list(cluster_type = "double ring"), dr_properties)
+    if (is.null(dr_properties$cluster_type)) {
+        dr_properties <- append(
+            list(cluster_type = "double ring"),
+            dr_properties
+        )
+    }
     spe@metadata[["simulation"]][[paste("cluster", length(spe@metadata[["simulation"]]), sep="_")]] <- dr_properties
 
     return(spe)
