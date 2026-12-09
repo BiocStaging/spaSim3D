@@ -391,7 +391,7 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
 
                 ## Convert spe object to data frame
                 df <- data.frame(
-                    spatialCoords(simulated_spe),
+                    SpatialExperiment::spatialCoords(simulated_spe),
                     "Cell.Type" = simulated_spe[["Cell.Type"]]
                 )
 
