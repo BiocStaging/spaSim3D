@@ -1,13 +1,3 @@
-library(SpatialExperiment)
-library(dbscan)
-library(apcluster)
-library(plotly)
-library(dplyr)
-library(reshape2)
-library(gtools)
-library(cowplot)
-library(Hmisc)
-
 plot_cells3D <- function(spe,
                          plot_cell_types = NULL,
                          plot_colours = NULL,
