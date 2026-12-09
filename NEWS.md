@@ -1,4 +1,4 @@
-# spaSim3D 0.99.0
+# spaSim3D 1.0.2
 
 NEW FEATURES
 
