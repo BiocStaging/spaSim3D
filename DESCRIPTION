@@ -1,6 +1,6 @@
 Package: spaSim3D
 Title: spatial Simulator of 3D tissues
-Version: 0.1.0
+Version: 0.99.0
 Authors@R: person(
     "David", "Le",
     email="david.le@petermac.org",
