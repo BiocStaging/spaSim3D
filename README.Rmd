@@ -78,9 +78,11 @@ clusters <- simulate_spe_metadata3D(
 )
 
 # Plot
-# plot_cells3D(clusters,
-#              plot_cell_types = c("Tumour", "Immune", "Immune1"),
-#              plot_colours = c("orange", "skyblue", "blue"))
+# plot_cells3D(
+#     clusters,
+#     plot_cell_types = c("Tumour", "Immune", "Immune1"),
+#     plot_colours = c("orange", "skyblue", "blue")
+# )
 
 
 ```
