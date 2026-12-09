@@ -19,7 +19,9 @@ Imports:
   dplyr,
   viridis,
   methods,
-  SpatialExperiment
+  SpatialExperiment,
+  grDevices,
+  stats
 URL: https://github.com/TrigosTeam/spaSim3D
 Suggests: 
     testthat (>= 3.0.0),
