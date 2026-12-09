@@ -7,7 +7,11 @@ Authors@R: person(
     role=c("aut", "cre"),
     comment = c(ORCID = "0009-0008-1215-4230"))
 Description: spaSim3D is a 3D simulator toolbox, allowing users to generate 
-                 fully customisable and realistic 3D spatial tissue data.
+                 fully customisable and realistic 3D spatial tissue data. It is
+                 the 3D version of spaSim, using a similar step-by-step process.
+                 Includes generation and customisation of background cells and
+                 various cell clusters in 3D space.
+                 
 License: MIT + file LICENSE
 biocViews: Software, Technology, Spatial
 Encoding: UTF-8
