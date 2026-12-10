@@ -1,6 +1,6 @@
 Package: spaSim3D
 Title: spatial Simulator of 3D tissues
-Version: 0.99.2
+Version: 0.99.3
 Authors@R: c(person("David", "Le", email="david.le@petermac.org", 
     role=c("aut", "cre"), comment = c(ORCID = "0009-0008-1215-4230")),
     person("NHMRC Ideas Grant", role = "fnd", comment = c(grant = "2020149")),
