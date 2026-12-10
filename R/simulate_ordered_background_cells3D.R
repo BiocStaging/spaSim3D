@@ -154,7 +154,7 @@ simulate_ordered_background_cells3D <- function(
     simulation_metadata <- list(background = background_metadata)
 
     ## Convert data frame to spe object
-    spe <- SpatialExperiment::SpatialExperiment(
+    spe <- SpatialExperiment(
         assay = matrix(data = NA, nrow = 0, ncol = nrow(df)),
         colData = df,
         spatialCoordsNames = c("Cell.X.Position", "Cell.Y.Position", "Cell.Z.Position"),
@@ -168,7 +168,7 @@ simulate_ordered_background_cells3D <- function(
             background_cell_type,
             "lightgray"
         )
-        methods::show(fig)
+        show(fig)
     }
 
     return(spe)

@@ -129,7 +129,7 @@ simulate_cylinder_dr <- function(
     }
 
     ## Change cell types in the cylinder cluster
-    spe_coords <- SpatialExperiment::spatialCoords(spe)
+    spe_coords <- spatialCoords(spe)
 
     # Get directional vector
     v1 <- end_loc - start_loc

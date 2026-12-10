@@ -167,7 +167,7 @@ simulate_double_rings3D <- function(
             plot_cell_types,
             plot_colours
         )
-        methods::show(fig)
+        show(fig)
     }
 
     return(spe)

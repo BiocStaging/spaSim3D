@@ -99,7 +99,7 @@ simulate_sphere_ring <- function(
     ring_width <- ring_properties$ring_width
 
     ## Change cell types in the sphere ringed cluster
-    spe_coords <- data.frame(SpatialExperiment::spatialCoords(spe))
+    spe_coords <- data.frame(spatialCoords(spe))
 
     # Start with cells in ring
     spe[["Cell.Type"]] <- ifelse(

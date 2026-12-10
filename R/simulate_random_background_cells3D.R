@@ -85,7 +85,7 @@ simulate_random_background_cells3D <- function(
 
     ### Check if all other cells are to close to the current cell
     # Use frNN function: for each point, get all points within min_d of it
-    spatial_df_distances <- dbscan::frNN(
+    spatial_df_distances <- frNN(
         spatial_df,
         eps = minimum_distance_between_cells,
         query = NULL,
@@ -119,7 +119,7 @@ simulate_random_background_cells3D <- function(
 
     # If number of cells remaining is still higher than n_cells, randomly subset n_cells
     if (nrow(spatial_df) > n_cells) {
-        spatial_df <- dplyr::sample_n(spatial_df, n_cells)
+        spatial_df <- sample_n(spatial_df, n_cells)
     }
     else {
         warning(
@@ -145,7 +145,7 @@ simulate_random_background_cells3D <- function(
     simulation_metadata <- list(background = background_metadata)
 
     ## Convert data frame to spe object
-    spe <- SpatialExperiment::SpatialExperiment(
+    spe <- SpatialExperiment(
         assay = matrix(data = NA, nrow = 0, ncol = nrow(spatial_df)),
         colData = spatial_df,
         spatialCoordsNames = c("Cell.X.Position", "Cell.Y.Position", "Cell.Z.Position"),
@@ -159,7 +159,7 @@ simulate_random_background_cells3D <- function(
             background_cell_type,
             "lightgray"
         )
-        methods::show(fig)
+        show(fig)
     }
 
     return(spe)

@@ -144,7 +144,7 @@ simulate_ellipsoid_ring <- function(
 
     ## Change cell types in the ellipsoid cluster
     # Get spatial coords from spe (rows are x, y, z, columns are each cell)
-    spe_coords <- t(SpatialExperiment::spatialCoords(spe))
+    spe_coords <- t(spatialCoords(spe))
 
     # Apply transformations to spe_coords'
     spe_coords <- solve(T1) %*% solve(T2) %*% solve(T3) %*% (spe_coords - T4)

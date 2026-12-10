@@ -347,7 +347,7 @@ simulate_background_interactive <- function() {
                 )
 
                 fig <- plot_cells3D(simulated_spe)
-                methods::show(fig)
+                show(fig)
 
                 # If there is only one cell type, proportion is always 1
                 if (length(cell_types) == 1) break

@@ -156,16 +156,16 @@ simulate_network_dr <- function(
     ]
 
     ## Subset further and pick 'n_vertices' coords to represent the vertices
-    random_coords <- dplyr::sample_n(random_coords, n_vertices)
+    random_coords <- sample_n(random_coords, n_vertices)
 
     ## Get adjacency matrix from points (pairwise distance between points)
     # Assume all points have an edge between each other
     # Assume weight of each edge is equal to the distance between points
-    adj_mat <- -1 * apcluster::negDistMat(random_coords)
+    adj_mat <- -1 * negDistMat(random_coords)
 
     ## Use prim's algorithm to get edges (i.e. the cells connected by each edge)
     # Input is the adjacency matrix of the graph
-    # (i.e. output from -1 * apcluster::negDistMat(df of coords))
+    # (i.e. output from -1 * negDistMat(df of coords))
     prims_algorithm <- function(graph) {
 
         # Number of vertices is number of points

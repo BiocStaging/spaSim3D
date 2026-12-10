@@ -82,7 +82,7 @@ simulate_sphere_cluster <- function(
     centre_loc <- cluster_properties$centre_loc
 
     # Change cell types in the sphere cluster
-    spe_coords <- data.frame(SpatialExperiment::spatialCoords(spe))
+    spe_coords <- data.frame(spatialCoords(spe))
 
     spe[["Cell.Type"]] <- ifelse(
         (spe_coords$Cell.X.Position - centre_loc[1])^2 +

@@ -17,21 +17,21 @@ biocViews: Software, Technology, Spatial
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports:
-    dbscan,
     apcluster,
-    plotly,
+    dbscan,
     dplyr,
-    viridis,
-    methods,
-    SpatialExperiment,
     grDevices,
-    stats
+    methods,
+    plotly,
+    SpatialExperiment,
+    stats,
+    viridis
 URL: https://github.com/TrigosTeam/spaSim3D
 Suggests: 
-    testthat (>= 3.0.0),
     knitr,
+    pkgdown,
     rmarkdown,
-    pkgdown
+    testthat (>= 3.0.0)
 Config/testthat/edition: 3
 VignetteBuilder: knitr
 Config/roxygen2/version: 8.1.0

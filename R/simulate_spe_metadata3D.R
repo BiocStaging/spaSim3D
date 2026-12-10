@@ -102,7 +102,7 @@ simulate_spe_metadata3D <- function(
                 plot_cell_types,
                 plot_colours
             )
-            methods::show(fig)
+            show(fig)
         }
 
         return(spe)
@@ -151,7 +151,7 @@ simulate_spe_metadata3D <- function(
             plot_cell_types,
             plot_colours
         )
-        methods::show(fig)
+        show(fig)
     }
 
     return(spe)

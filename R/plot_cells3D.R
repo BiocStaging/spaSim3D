@@ -53,10 +53,10 @@
 #' @export
 
 plot_cells3D <- function(
-    spe,
-    plot_cell_types = NULL,
-    plot_colours = NULL,
-    feature_colname = "Cell.Type"
+        spe,
+        plot_cell_types = NULL,
+        plot_colours = NULL,
+        feature_colname = "Cell.Type"
 ) {
 
     # Check input parameters
@@ -72,12 +72,12 @@ plot_cells3D <- function(
     if (is.character(plot_colours)) {
         non_colours <- plot_colours[which(!(vapply(plot_colours, function(X) {
             tryCatch(is.matrix(col2rgb(X)),
-                error = function(e) FALSE)
+                     error = function(e) FALSE)
         }, logical(1))))]
 
         if (length(non_colours) > 0) {
             stop("The following plot_colours are not colours:\n   ",
-                paste(non_colours, collapse = ", "))
+                 paste(non_colours, collapse = ", "))
         }
     }
     if (!is.character(feature_colname)) {
@@ -89,7 +89,7 @@ plot_cells3D <- function(
 
     ## Convert spe object to data frame
     df <- data.frame(
-        SpatialExperiment::spatialCoords(spe),
+        spatialCoords(spe),
         "Cell.Type" = spe[[feature_colname]]
     )
 
@@ -104,7 +104,7 @@ plot_cells3D <- function(
     ## If no colours inputted, use viridis (D) palette
     if (is.null(plot_colours)) {
         warning("plot_colours not specified, viridis (D) palette will be used.")
-        plot_colours <- viridis::viridis(
+        plot_colours <- viridis(
             n = length(plot_cell_types),
             option = "D"
         )
@@ -136,7 +136,7 @@ plot_cells3D <- function(
     df[, "Cell.Type"] <- factor(df[, "Cell.Type"], levels = plot_cell_types)
 
     ## Plot
-    fig <- plotly::plot_ly(
+    fig <- plot_ly(
         df,
         type = "scatter3d",
         mode = 'markers',
@@ -148,7 +148,7 @@ plot_cells3D <- function(
         marker = list(size = 2)
     )
 
-    fig <- plotly::layout(
+    fig <- layout(
         fig,
         scene = list(
             xaxis = list(

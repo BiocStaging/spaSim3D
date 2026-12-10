@@ -391,7 +391,7 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
 
                 ## Convert spe object to data frame
                 df <- data.frame(
-                    SpatialExperiment::spatialCoords(simulated_spe),
+                    spatialCoords(simulated_spe),
                     "Cell.Type" = simulated_spe[["Cell.Type"]]
                 )
 
@@ -416,7 +416,7 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
                 metadata[["simulation"]][[length(metadata[["simulation"]])]][[cell_proportion_option]] <- cell_proportions
 
                 # Convert data frame to spe object
-                simulated_spe_new <- SpatialExperiment::SpatialExperiment(
+                simulated_spe_new <- SpatialExperiment(
                     assay = matrix(data = NA, nrow = 0, ncol = nrow(df)),
                     colData = df,
                     spatialCoordsNames = c("Cell.X.Position", "Cell.Y.Position", "Cell.Z.Position"),
@@ -425,7 +425,7 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
                 ## Generate simulation
                 message("Generating simulation...")
                 fig <- plot_cells3D(simulated_spe_new)
-                methods::show(fig)
+                show(fig)
 
                 if (length(cell_types) == 1) break # If there is only one cell type, proportion is always 1
 
@@ -451,7 +451,7 @@ simulate_cluster_interactive <- function(simulated_spe = NULL) {
 
     ## Plot the user's data so they can see what they already have
     fig <- plot_cells3D(simulated_spe)
-    methods::show(fig)
+    show(fig)
 
     ## Get user's choice for shape type (sphere, ellipsoid, cylinder or network)
     message(message_shape_choice)
