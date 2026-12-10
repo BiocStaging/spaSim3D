@@ -1,30 +1,31 @@
 Package: spaSim3D
 Title: spatial Simulator of 3D tissues
 Version: 0.99.1
-Authors@R: person(
-    "David", "Le",
-    email="david.le@petermac.org",
-    role=c("aut", "cre"),
-    comment = c(ORCID = "0009-0008-1215-4230"))
+Authors@R: c(person("David", "Le", email="david.le@petermac.org", 
+    role=c("aut", "cre"), comment = c(ORCID = "0009-0008-1215-4230")),
+    person("NHMRC Ideas Grant", role = "fnd", comment = c(grant = "2020149")),
+    person("L'Oréal-UNESCO For Women in Science", role = "fnd"),
+    person("Prostate Cancer Foundation TACTICAL Award", role = "fnd"),
+    person("National Computational Merit Allocation Scheme", role = "fnd"))
 Description: spaSim3D is a 3D simulator toolbox, allowing users to generate 
-                 fully customisable and realistic 3D spatial tissue data. It is
-                 the 3D version of spaSim, using a similar step-by-step process.
-                 Includes generation and customisation of background cells and
-                 various cell clusters in 3D space.
+    fully customisable and realistic 3D spatial tissue data. It is
+    the 3D version of spaSim, using a similar step-by-step process.
+    Includes generation and customisation of background cells and
+    various cell clusters in 3D space.
 License: MIT + file LICENSE
 biocViews: Software, Technology, Spatial
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports:
-  dbscan,
-  apcluster,
-  plotly,
-  dplyr,
-  viridis,
-  methods,
-  SpatialExperiment,
-  grDevices,
-  stats
+    dbscan,
+    apcluster,
+    plotly,
+    dplyr,
+    viridis,
+    methods,
+    SpatialExperiment,
+    grDevices,
+    stats
 URL: https://github.com/TrigosTeam/spaSim3D
 Suggests: 
     testthat (>= 3.0.0),
